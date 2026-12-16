@@ -1,0 +1,12 @@
+digraph G {
+ graph [rankdir=TB,bgcolor="white",pad="0.3",nodesep="0.35",ranksep="0.55",fontname="Arial",label="MASKAN | ONE BACKEND, MULTIPLE CLIENTS",labelloc=t,fontsize=22];
+ node [shape=box,style="rounded,filled",fillcolor="#EDF3F8",color="#526D82",fontname="Arial",fontsize=12];
+ edge [color="#526D82",fontname="Arial",fontsize=10,arrowsize=.7];
+ {rank=same; W[label="Student / owner web"]; M[label="Android / iOS"]; V[label="Developer web",fillcolor="#FFF2D6"];}
+ SDK[label="Shared Dart repositories\nVersioned contract v1"]; W->SDK; M->SDK;
+ AUTH[label="Firebase Auth + App Check\nSame UID / separate app registration"]; SDK->AUTH; V->AUTH;
+ API[label="Existing domain API\nTenant membership + validation",fillcolor="#DCEAFE"]; OPS[label="Platform API\nMFA + role + approval",fillcolor="#FFF2D6"];
+ SDK->API; V->OPS; AUTH->API[style=dashed]; AUTH->OPS[style=dashed]; OPS->API[label="Allowlisted approved action"];
+ DB[shape=cylinder,label="Same Firestore / Storage\nPer environment"]; MET[shape=cylinder,label="Redacted metrics / audit"];
+ API->DB[dir=both]; OPS->MET[dir=both]; API->MET[label="Safe telemetry"]; DB->SDK[label="Rules-scoped read projections",constraint=false]; MET->OPS[style=invis];
+ }

@@ -1,0 +1,14 @@
+digraph D {
+ graph [rankdir=LR,bgcolor="white",pad="0.3",nodesep="0.50",ranksep="0.9",fontname="Arial",label="MASKAN  |  DFD LEVEL 0 — CONTEXT",labelloc=t,fontsize=21];
+ node [shape=box,style="rounded,filled",fillcolor="#E0F2F1",color="#527C83",fontname="Arial",fontsize=12,margin=".16,.12"];
+ edge [color="#526D82",fontname="Arial",fontsize=10,arrowsize=.7];
+ {rank=same; S[label="Student web / mobile"]; O[label="Owner / staff web / mobile"];}
+ P[shape=ellipse,label="0\nMASKAN SYSTEM",fillcolor="#DCEAFE",color="#42668D",width=2.1,height=1.25];
+ {rank=same; G[label="Payment provider\n(optional)"]; A[label="AI provider\n(optional)"]; N[label="Notification service"];}
+ S->P[label="Registration, payment proof,\nrequests, messages"]; P->S[label="Bills, receipts, status, alerts"];
+ O->P[label="Rates, decisions, allocations,\nexpenses, rules"]; P->O[label="Occupancy, queues, reports"];
+ V[label="Platform developer"]; V->P[label="Scoped operations / support"]; P->V[label="Masked metrics / audit / outcome"];
+ P->G[label="Payment intent"]; G->P[label="Verified event / settlement data"];
+ P->A[label="Aggregate finance data"]; A->P[label="Suggestions"];
+ P->N[label="Generic payload"]; N->P[label="Delivery response"];
+}

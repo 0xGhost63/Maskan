@@ -1,0 +1,16 @@
+digraph A {
+ graph [rankdir=TB,bgcolor="white",pad="0.30",nodesep="0.40",ranksep="0.48",fontname="Arial",label="MASKAN  |  SYSTEM ARCHITECTURE",labelloc=t,fontsize=22];
+ node [shape=box,style="rounded,filled",fillcolor="#EDF3F8",color="#526D82",fontname="Arial",fontsize=12,margin="0.18,0.12"];
+ edge [color="#64748B",fontname="Arial",fontsize=10,arrowsize=.7];
+ {rank=same; S[label="STUDENT\nFlutter web + mobile",fillcolor="#E0F2F1"]; O[label="OWNER / STAFF\nFlutter web + future mobile",fillcolor="#E0F2F1"];}
+ V[label="DEVELOPER\nRestricted web",fillcolor="#FFF2D6"];
+ Q[label="Scoped platform API\nMFA + permissions",fillcolor="#FFF2D6"]; M[label="Platform metrics / audit",shape=cylinder];
+ V->A; V->Q; A->Q[style=dashed,label="token"]; Q->M; Q->C[label="approved command"];
+ {rank=same; A[label="Firebase Auth\nIdentity / ID token"]; C[label="Cloud Functions\nAuthorization + business logic",fillcolor="#DCEAFE"]; R[label="Rules-scoped reads\nFirestore SDK"]; U[label="Storage staging\nUpload intent"];}
+ S->A; O->A; S->C; O->C; S->R; O->R; S->U; O->U; A->C[label="token",style=dashed];
+ {rank=same; D[label="Cloud Firestore\nTenant records + ledger",shape=cylinder,fillcolor="#F1F5F9"]; W[label="File validation\nScan / promote"]; F[label="Private Storage\nPhotos + receipts",shape=cylinder,fillcolor="#F1F5F9"];}
+ C->D; R->D; U->W; W->F; W->D; C->F[label="private access"];
+ {rank=same; X[label="Scheduler + outbox\nBilling / alerts / retries"]; P[label="Payment adapter\nOptional"]; I[label="AI insights adapter\nOptional"];}
+ C->X; D->X; C->P; C->I;
+ X->N[label="generic payload"]; N[label="Firebase Cloud Messaging\nDurable inbox remains in Firestore",fillcolor="#E0F2F1"];
+}

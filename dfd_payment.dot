@@ -1,0 +1,7 @@
+digraph P {
+ graph [rankdir=TB,bgcolor="white",pad=".3",nodesep=".4",ranksep=".5",fontname="Arial",label="MASKAN  |  PAYMENT AND RECEIPT FLOW",labelloc=t,fontsize=21];
+ node [shape=box,style="rounded,filled",fillcolor="#EDF3F8",color="#526D82",fontname="Arial",fontsize=12,margin=".16,.10"];
+ edge [color="#526D82",fontname="Arial",fontsize=10,arrowsize=.7];
+ A[label="Generate invoice from rate + assignment"]; B[label="Student submits cash / transfer proof"]; C[label="Pending payment\nNot paid yet",fillcolor="#FFF4D8"]; D[shape=diamond,label="Authorized verification\nor signed gateway event?"]; E[label="Rejected / correction\nNo receipt",fillcolor="#FCE8E6"]; F[label="Server transaction\nCheck reference, balance, permissions\nPost ledger + allocation + receipt record",fillcolor="#DCEAFE"]; G[label="Verified payment\nUpdate invoice balance",fillcolor="#E0F2F1"]; H[label="Async receipt PDF + notification"]; I[label="Student sees receipt and status"]; J[label="Duplicate request\nReturn original result",fillcolor="#F1F5F9"];
+ A->B->C->D; D->E[label="No"]; D->F[label="Yes"]; F->J[label="Already processed"]; F->G[label="First valid event"]; G->H->I; J->I[label="Existing status"];
+}
