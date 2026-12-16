@@ -1,0 +1,427 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Minimal user preferences and default hostel reference.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "defaultHostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "UserHostelRef": {
+      "title": "UserHostelRef",
+      "description": "Membership discovery reference per user.",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostelName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "manager", "accountant", "staff", "student"] },
+        "status": { "type": "string", "enum": ["pending", "active", "suspended", "left"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "hostelName", "role", "status", "updatedAt"]
+    },
+    "Hostel": {
+      "title": "Hostel",
+      "description": "Root tenant document for a hostel in Maskan.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "timezone": { "type": "string", "enum": ["Asia/Karachi"] },
+        "currency": { "type": "string", "enum": ["PKR"] },
+        "configVersion": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "city", "ownerUid", "status", "timezone", "currency", "configVersion", "createdAt", "updatedAt"]
+    },
+    "HostelMember": {
+      "title": "HostelMember",
+      "description": "Authoritative per-hostel role and membership status.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["owner", "manager", "accountant", "staff", "student"] },
+        "status": { "type": "string", "enum": ["pending", "active", "suspended", "left"] },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "hostelId", "role", "status", "displayName", "joinedAt", "updatedAt"]
+    },
+    "HostelInvite": {
+      "title": "HostelInvite",
+      "description": "Expiring single-use onboarding invitation for a hostel.",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["manager", "accountant", "staff", "student"] },
+        "intendedEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["active", "redeemed", "revoked"] },
+        "redeemedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "role", "intendedEmail", "createdByUid", "status", "createdAt", "updatedAt"]
+    },
+    "StudentRegistration": {
+      "title": "StudentRegistration",
+      "description": "Student onboarding application state, consent reference, and appeal lifecycle (Phase 2).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 20, "pattern": "^\\+?[0-9\\- ]{7,20}$" },
+        "cnicMasked": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "guardianName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "guardianPhone": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "address": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "consentVersion": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "directoryOptIn": { "type": "boolean" },
+        "state": { "type": "string", "enum": ["pending", "needs_correction", "verified", "rejected"] },
+        "decisionReason": { "type": "string", "maxLength": 240 },
+        "appealNote": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "reviewerUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "hostelId",
+        "displayName",
+        "phone",
+        "cnicMasked",
+        "guardianName",
+        "guardianPhone",
+        "address",
+        "consentVersion",
+        "state",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IdentityRecord": {
+      "title": "IdentityRecord",
+      "description": "Restricted CNIC and document review metadata separated from directory/profile projections (Phase 2).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cnicMasked": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "cnicFormatValid": { "type": "boolean" },
+        "docUploadIntentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verificationState": { "type": "string", "enum": ["pending", "needs_correction", "verified", "rejected", "purged"] },
+        "retentionDays": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "hostelId", "cnicMasked", "cnicFormatValid", "verificationState", "retentionDays", "createdAt", "updatedAt"]
+    },
+    "EmergencyProfile": {
+      "title": "EmergencyProfile",
+      "description": "Restricted guardian, address, and optional blood group / accessibility info (Phase 2).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "guardianName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "guardianPhone": { "type": "string", "minLength": 7, "maxLength": 20, "pattern": "^\\+?[0-9\\- ]{7,20}$" },
+        "guardianOccupation": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "bloodGroup": { "type": "string", "maxLength": 10 },
+        "accessibilityNote": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "hostelId", "guardianName", "guardianPhone", "address", "createdAt", "updatedAt"]
+    },
+    "DirectoryEntry": {
+      "title": "DirectoryEntry",
+      "description": "Sanitized roommate/resident directory projection (no CNIC, phone, or emergency data).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "optIn": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "hostelId", "displayName", "optIn", "active", "updatedAt"]
+    },
+    "ConsentRecord": {
+      "title": "ConsentRecord",
+      "description": "Versioned privacy and onboarding consent record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scope": { "type": "string", "enum": ["onboarding_identity", "directory_optin"] },
+        "version": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "granted": { "type": "boolean" },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "hostelId", "scope", "version", "granted", "grantedAt"]
+    },
+    "UploadIntent": {
+      "title": "UploadIntent",
+      "description": "Intent metadata for constrained private uploads (Phase 1F).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "purpose": { "type": "string", "enum": ["avatar", "cnic_review", "payment_proof", "property_photo"] },
+        "expectedPath": { "type": "string", "minLength": 5, "maxLength": 260 },
+        "contentType": { "type": "string", "enum": ["image/jpeg", "image/png", "application/pdf"] },
+        "maxBytes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "uploaded", "verified", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "hostelId", "purpose", "expectedPath", "contentType", "maxBytes", "status", "createdAt", "updatedAt"]
+    },
+    "TenantAuditEvent": {
+      "title": "TenantAuditEvent",
+      "description": "Immutable tenant-scoped audit trail (no raw PII).",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "resourceRef": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "outcome": { "type": "string", "enum": ["allowed", "denied"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "hostelId", "action", "resourceRef", "outcome", "createdAt"]
+    },
+    "PlatformMember": {
+      "title": "PlatformMember",
+      "description": "Platform developer/admin operator record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["platform_admin", "platform_sre", "platform_auditor"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "active", "createdAt", "updatedAt"]
+    },
+    "PlatformAuditEvent": {
+      "title": "PlatformAuditEvent",
+      "description": "Immutable platform operations audit log without raw PII.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "targetHostelId": { "type": "string", "maxLength": 128 },
+        "reasonCode": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "outcome": { "type": "string", "enum": ["allowed", "denied"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "reasonCode", "outcome", "createdAt"]
+    },
+    "Building": {
+      "title": "Building",
+      "description": "Physical hostel building or wing under a hostel tenant (Phase 3).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "floors": { "type": "integer" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "name", "floors", "status", "createdAt", "updatedAt"]
+    },
+    "Room": {
+      "title": "Room",
+      "description": "Room inside a hostel building with derived bed capacity and base PKR rate in paisa (Phase 3).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buildingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buildingName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "number": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "floor": { "type": "integer" },
+        "capacity": { "type": "integer" },
+        "baseRateMinor": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "buildingId", "buildingName", "number", "floor", "capacity", "baseRateMinor", "createdAt", "updatedAt"]
+    },
+    "Bed": {
+      "title": "Bed",
+      "description": "Individual physical bed inside a room with atomic availability state and non-PII resident label (Phase 3).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buildingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["available", "occupied", "unavailable"] },
+        "rateMinor": { "type": "integer" },
+        "assignmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "occupantUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "occupantDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "buildingId", "roomId", "roomNumber", "label", "status", "rateMinor", "createdAt", "updatedAt"]
+    },
+    "OccupancyLock": {
+      "title": "OccupancyLock",
+      "description": "Deterministic per-student lock enforcing at most one active bed assignment per student (Phase 3).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buildingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "bedId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bedLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "assignmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rateMinor": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "uid", "buildingId", "roomId", "roomNumber", "bedId", "bedLabel", "assignmentId", "rateMinor", "updatedAt"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Historical and active bed assignment record for arrivals, transfers, and check-outs (Phase 3).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "buildingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "bedId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bedLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "rateSnapshotMinor": { "type": "integer" },
+        "status": { "type": "string", "enum": ["active", "transferred", "checked_out"] },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "startAt": { "type": "string", "format": "date-time" },
+        "endAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "studentUid", "studentDisplayName", "buildingId", "roomId", "roomNumber", "bedId", "bedLabel", "rateSnapshotMinor", "status", "actorUid", "startAt", "createdAt", "updatedAt"]
+    },
+    "OccupancySummary": {
+      "title": "OccupancySummary",
+      "description": "Derived hostel occupancy totals reconciled against canonical bed documents (Phase 3).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "totalRooms": { "type": "integer" },
+        "totalBeds": { "type": "integer" },
+        "availableBeds": { "type": "integer" },
+        "occupiedBeds": { "type": "integer" },
+        "unavailableBeds": { "type": "integer" },
+        "activeStudents": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "totalRooms", "totalBeds", "availableBeds", "occupiedBeds", "unavailableBeds", "activeStudents", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Own user preferences and default hostel."
+    },
+    "/userHostels/{uid}/refs/{hid}": {
+      "schema": { "$ref": "#/entities/UserHostelRef" },
+      "description": "Membership discovery references for a user."
+    },
+    "/hostels/{hid}": {
+      "schema": { "$ref": "#/entities/Hostel" },
+      "description": "Root hostel tenant document."
+    },
+    "/hostels/{hid}/members/{uid}": {
+      "schema": { "$ref": "#/entities/HostelMember" },
+      "description": "Authoritative role and membership state per hostel."
+    },
+    "/hostels/{hid}/invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/HostelInvite" },
+      "description": "Expiring one-time invitations for hostel onboarding."
+    },
+    "/hostels/{hid}/registrations/{uid}": {
+      "schema": { "$ref": "#/entities/StudentRegistration" },
+      "description": "Student registration applications, appeals, and review states."
+    },
+    "/hostels/{hid}/identityRecords/{uid}": {
+      "schema": { "$ref": "#/entities/IdentityRecord" },
+      "description": "Restricted CNIC and document review metadata (Phase 2)."
+    },
+    "/hostels/{hid}/emergencyProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/EmergencyProfile" },
+      "description": "Restricted guardian, address, and optional medical/accessibility profile (Phase 2)."
+    },
+    "/hostels/{hid}/directory/{uid}": {
+      "schema": { "$ref": "#/entities/DirectoryEntry" },
+      "description": "Sanitized roommate directory card for active opted-in residents."
+    },
+    "/hostels/{hid}/consents/{uid}/versions/{consentId}": {
+      "schema": { "$ref": "#/entities/ConsentRecord" },
+      "description": "Versioned consent records per student."
+    },
+    "/hostels/{hid}/buildings/{buildingId}": {
+      "schema": { "$ref": "#/entities/Building" },
+      "description": "Hostel buildings or wings (Phase 3)."
+    },
+    "/hostels/{hid}/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Hostel rooms created with bed capacity and base PKR rates (Phase 3)."
+    },
+    "/hostels/{hid}/beds/{bedId}": {
+      "schema": { "$ref": "#/entities/Bed" },
+      "description": "Individual physical beds with availability state and safe occupant display name (Phase 3)."
+    },
+    "/hostels/{hid}/occupancyLocks/{uid}": {
+      "schema": { "$ref": "#/entities/OccupancyLock" },
+      "description": "Per-student occupancy lock enforcing one active bed per student (Phase 3)."
+    },
+    "/hostels/{hid}/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/Assignment" },
+      "description": "Active, transferred, and checked-out bed assignment records (Phase 3)."
+    },
+    "/hostels/{hid}/summaries/{summaryId}": {
+      "schema": { "$ref": "#/entities/OccupancySummary" },
+      "description": "Derived occupancy summary document (summaries/occupancy) reconciled to canonical beds (Phase 3)."
+    },
+    "/hostels/{hid}/uploadIntents/{uploadId}": {
+      "schema": { "$ref": "#/entities/UploadIntent" },
+      "description": "Validated upload intents for private files."
+    },
+    "/hostels/{hid}/audit/{eventId}": {
+      "schema": { "$ref": "#/entities/TenantAuditEvent" },
+      "description": "Immutable tenant audit events."
+    },
+    "/platformMembers/{uid}": {
+      "schema": { "$ref": "#/entities/PlatformMember" },
+      "description": "Platform operator authorization records."
+    },
+    "/platformAudit/{eventId}": {
+      "schema": { "$ref": "#/entities/PlatformAuditEvent" },
+      "description": "Immutable platform operations audit log."
+    }
+  }
+}
