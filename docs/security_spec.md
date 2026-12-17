@@ -1,4 +1,4 @@
-# Maskan Security Specification (Phases 1–3 Payload-First TDD)
+# Maskan Security Specification (Phases 1–6 Payload-First TDD)
 
 ## 1. Core Data Invariants
 1. **Tenant Isolation (`hostels/{hid}`):** Every tenant subcollection document must belong to `hid` and match `data.hostelId == hid`. A member of Hostel A can never read or write Hostel B.
@@ -16,8 +16,28 @@
    - Assigning or transferring a bed requires a corresponding atomic `occupancyLocks/{uid}` write verified via `existsAfter` / `getAfter`, and `occupancyLocks/{uid}` creation requires `registrations/{uid}.state == 'verified'`.
    - Terminal lock on `assignments/{assignmentId}`: only `'active'` assignments may transition once to `'transferred'` or `'checked_out'` with server `endAt == request.time`.
    - Default roommate visibility without PII: active verified hostel members may read `buildings`, `rooms`, `beds` (containing safe `occupantDisplayName` + `occupantUid` only), and `summaries/occupancy`, while `assignments` and `occupancyLocks` are restricted to own `uid` or reviewers.
-7. **Temporal Integrity:** All `createdAt`, `updatedAt`, `startAt`, `endAt`, and `grantedAt` timestamps must match `request.time`.
-8. **Verified Auth Gate:** All writes require `request.auth != null && request.auth.token.email_verified == true`.
+7. **Phase 4 Billing, Receipts, Deposits & Double-Entry Ledger Invariants:**
+   - Integer minor units (PKR paisa) only; all money fields are integers `>= 0`.
+   - Invoice IDs are deterministic (`rent_{studentUid}_{period}`) for monthly rent runs and require a verified student registration. Only `owner` / `manager` / `accountant` (`isHostelFinance`) or `platformAdmin` can create or update `invoices`, `billingPolicies`, `paymentAllocations`, `receipts`, `ledger`, `outbox`, and `summaries/billing`.
+   - Proof upload never marks an invoice paid: students may only create `payments/{paymentId}` with `state == 'submitted'`, `studentUid == request.auth.uid`, and an atomic `paymentRefs/{referenceKey}` idempotency lock (`existsAfter`). Students can never set `verified` or `reversed`, modify invoices, or write ledger entries.
+   - `verifyPayment` and `recordCashPayment` require `isHostelFinance`, verify `amountMinor <= remainingInvoiceBalance`, and atomically create a unique `receipts/{receiptId}` (`existsAfter`), `paymentAllocations/{allocationId}`, balanced `ledger/{entryId}`, and `outbox/{eventId}`.
+   - Reversals never edit posted ledger entries or receipts: `reversePayment` marks the payment `'reversed'`, supersedes the original receipt, issues a linked `'correction_receipt'`, appends a compensating `paymentAllocations` record and compensating `ledger` entry, and reopens the invoice balance.
+   - Security deposits (`deposits/{uid}` and `depositEvents/{eventId}`) are tracked as a separate `Deposit Liability` (`heldMinor == receivedMinor - deductedMinor - refundedMinor >= 0`) and never recognized as rent revenue. Students may only submit a `disputeNote` (`state: 'disputed'`) on their own deposit when `deductedMinor > 0`.
+   - Every `ledger/{entryId}` is strictly append-only (`allow update, delete: if false`) with `totalDebitMinor == totalCreditMinor > 0`.
+8. **Phase 5 Mess Plans, Subscriptions & One-Use Hashed QR Tokens:**
+   - Only `owner` / `manager` (`isHostelReviewer`) or `platformAdmin` can create/update `messPlans` (`monthly` or `daily`, slot capacities, cutoffs, menus, cancellation policy).
+   - Active verified students may request a `messSubscriptions/sub_{uid}` (`pending_approval`), pause, or cancel their own subscription, while only `isHostelReviewer` can approve (`active`). Monthly invoices include active mess plans once (`Mess Revenue`) without double-charging covered daily meals.
+   - `mealOrders` use deterministic ID `meal_{uid}_{localDate}_{slot}` preventing duplicate orders for the same student/date/slot. Daily non-subscribers require a paid/verified daily meal invoice before `issueMealToken` is permitted.
+   - `mealTokens/{tokenHash}` stores only the SHA-256 hash of the opaque QR token (no CNIC/phone). Atomic `redeemMealToken` requires `isHostelMessStaff` (`owner`, `manager`, `staff`), validates `state == 'issued'`, unexpired window, and atomically updates `mealTokens` + `mealOrders` via `getAfter` so concurrent scans yield at most one winner.
+   - Regenerating an expired/unused QR revokes the previous `mealTokens` entry (`issued -> revoked`) before issuing the new hash.
+9. **Phase 6 Requests, Confidential Complaints, Rules & Durable Inbox:**
+   - `requests/{requestId}` uses strict versioned state transitions (`version == existing.version + 1`) across permission requests (`submitted -> in_review -> approved | rejected`) and service/complaint workflows (`submitted -> in_review -> assigned -> resolved -> closed` with reopen/escalate).
+   - `staff_complaint` enforces `confidential == true`, stores sensitive details in `requestPrivate/{requestId}`, cannot be assigned to staff (`assignedToUid` blocked), and denies read access to any `accusedStaffUid`.
+   - Assigned staff may only read/resolve non-confidential requests explicitly assigned to them (`assignedToUid == request.auth.uid`).
+   - `rules/{versionId}` is immutable once published (no retroactive edits); `ruleAcks/{uid}_{versionId}` is append-only per student (`uid == request.auth.uid`).
+   - `announcements` and `notifications/{uid}/items` provide a durable inbox decoupled from FCM delivery, and `summaries/roomRequestIndicators` is restricted to `isHostelReviewer` / `isPlatformAdmin`.
+10. **Temporal Integrity:** All `createdAt`, `updatedAt`, `startAt`, `endAt`, `issuedAt`, `verifiedAt`, `reversedAt`, `consumedAt`, `revokedAt`, `acknowledgedAt`, `readAt`, and `grantedAt` timestamps must match `request.time`.
+11. **Verified Auth Gate:** All writes require `request.auth != null && request.auth.token.email_verified == true`.
 
 ## 2. "Dirty Dozen" Adversarial Payloads (Must Return PERMISSION_DENIED)
 1. **Unauthenticated Read/Write:** Any read or write with `request.auth == null`.

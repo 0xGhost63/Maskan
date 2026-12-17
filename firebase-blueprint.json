@@ -340,6 +340,437 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["hostelId", "totalRooms", "totalBeds", "availableBeds", "occupiedBeds", "unavailableBeds", "activeStudents", "updatedAt"]
+    },
+    "BillingPolicy": {
+      "title": "BillingPolicy",
+      "description": "Hostel rent billing day, due day, grace period, late fee cap, proration, and default deposit policy (Phase 4).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "integer" },
+        "billingDay": { "type": "integer" },
+        "dueDay": { "type": "integer" },
+        "graceDays": { "type": "integer" },
+        "lateFeeMode": { "type": "string", "enum": ["fixed", "capped_percent"] },
+        "lateFeeMinor": { "type": "integer" },
+        "lateFeeCapMinor": { "type": "integer" },
+        "prorationEnabled": { "type": "boolean" },
+        "defaultDepositMinor": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "version", "billingDay", "dueDay", "graceDays", "lateFeeMode", "lateFeeMinor", "lateFeeCapMinor", "prorationEnabled", "defaultDepositMinor", "active", "actorUid", "createdAt", "updatedAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Deterministic monthly student rent/fine invoice in integer PKR paisa (Phase 4).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "assignmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "bedLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "period": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$" },
+        "lines": { "type": "array" },
+        "rentMinor": { "type": "integer" },
+        "messMinor": { "type": "integer" },
+        "fineMinor": { "type": "integer" },
+        "waivedMinor": { "type": "integer" },
+        "totalMinor": { "type": "integer" },
+        "paidMinor": { "type": "integer" },
+        "dueDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "graceEndsDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "state": { "type": "string", "enum": ["open", "partial", "paid", "void"] },
+        "policyVersion": { "type": "integer" },
+        "voidReason": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "studentUid", "studentDisplayName", "period", "lines", "rentMinor", "fineMinor", "waivedMinor", "totalMinor", "paidMinor", "dueDate", "graceEndsDate", "state", "policyVersion", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Manual payment proof submission and accountant verification/reversal record (Phase 4).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "method": { "type": "string", "enum": ["bank_transfer", "cash", "easypaisa_manual", "jazzcash_manual"] },
+        "amountMinor": { "type": "integer" },
+        "currency": { "type": "string", "enum": ["PKR"] },
+        "referenceKey": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9_\\-]+$" },
+        "proofNote": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "uploadIntentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "state": { "type": "string", "enum": ["submitted", "under_review", "verified", "rejected", "reversed"] },
+        "submittedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verifiedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verifiedAt": { "type": "string", "format": "date-time" },
+        "rejectionReason": { "type": "string", "maxLength": 200 },
+        "reversedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reversedAt": { "type": "string", "format": "date-time" },
+        "reversalReason": { "type": "string", "maxLength": 200 },
+        "receiptId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "receiptSerial": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "invoiceId", "studentUid", "studentDisplayName", "method", "amountMinor", "currency", "referenceKey", "proofNote", "state", "submittedByUid", "createdAt", "updatedAt"]
+    },
+    "PaymentRef": {
+      "title": "PaymentRef",
+      "description": "Immutable idempotency lock preventing duplicate referenceKey replay within a hostel (Phase 4).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceKey": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9_\\-]+$" },
+        "paymentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amountMinor": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "referenceKey", "paymentId", "invoiceId", "studentUid", "amountMinor", "createdAt"]
+    },
+    "PaymentAllocation": {
+      "title": "PaymentAllocation",
+      "description": "Append-only allocation or reversal record linking verified payments to invoices (Phase 4).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paymentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amountMinor": { "type": "integer" },
+        "kind": { "type": "string", "enum": ["payment", "reversal"] },
+        "reversalOfAllocationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "paymentId", "invoiceId", "studentUid", "amountMinor", "kind", "actorUid", "createdAt"]
+    },
+    "Receipt": {
+      "title": "Receipt",
+      "description": "Unique serialized payment receipt or reversal correction receipt issued after verification (Phase 4).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paymentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "serial": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "amountMinor": { "type": "integer" },
+        "currency": { "type": "string", "enum": ["PKR"] },
+        "method": { "type": "string", "enum": ["bank_transfer", "cash", "easypaisa_manual", "jazzcash_manual"] },
+        "documentState": { "type": "string", "enum": ["issued", "superseded"] },
+        "kind": { "type": "string", "enum": ["payment_receipt", "correction_receipt"] },
+        "correctionOfReceiptId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issuedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "paymentId", "invoiceId", "studentUid", "studentDisplayName", "serial", "amountMinor", "currency", "method", "documentState", "kind", "issuedByUid", "issuedAt", "createdAt"]
+    },
+    "DepositAccount": {
+      "title": "DepositAccount",
+      "description": "Per-student security deposit liability account separated from operating rent revenue (Phase 4).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "requiredMinor": { "type": "integer" },
+        "receivedMinor": { "type": "integer" },
+        "heldMinor": { "type": "integer" },
+        "deductedMinor": { "type": "integer" },
+        "refundedMinor": { "type": "integer" },
+        "state": { "type": "string", "enum": ["unpaid", "partial", "held", "disputed", "settled"] },
+        "disputeNote": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "uid", "studentDisplayName", "requiredMinor", "receivedMinor", "heldMinor", "deductedMinor", "refundedMinor", "state", "createdAt", "updatedAt"]
+    },
+    "DepositEvent": {
+      "title": "DepositEvent",
+      "description": "Immutable deposit receipt, damage deduction, refund, or dispute record linked to ledger (Phase 4).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["receipt", "deduction", "refund", "dispute"] },
+        "amountMinor": { "type": "integer" },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "evidenceRef": { "type": "string", "maxLength": 160 },
+        "approvedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ledgerEntryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "studentUid", "kind", "amountMinor", "reason", "approvedByUid", "createdAt"]
+    },
+    "LedgerEntry": {
+      "title": "LedgerEntry",
+      "description": "Append-only double-entry balanced accounting ledger entry in integer paisa (Phase 4).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceType": { "type": "string", "enum": ["invoice", "fine", "waiver", "payment", "deposit", "reversal"] },
+        "sourceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "description": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "currency": { "type": "string", "enum": ["PKR"] },
+        "effectiveDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "postings": { "type": "array" },
+        "totalDebitMinor": { "type": "integer" },
+        "totalCreditMinor": { "type": "integer" },
+        "reversalOfEntryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "sourceType", "sourceId", "description", "currency", "effectiveDate", "postings", "totalDebitMinor", "totalCreditMinor", "actorUid", "createdAt"]
+    },
+    "OutboxEvent": {
+      "title": "OutboxEvent",
+      "description": "Transactional outbox event for receipt generation and notifications (Phase 4).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["INVOICE_ISSUED", "RECEIPT_READY", "PAYMENT_REVERSED", "DEPOSIT_SETTLED", "REQUEST_NOTIFICATION", "ANNOUNCEMENT_PUSH", "RULES_PUBLISHED"] },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "resourceRef": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "state": { "type": "string", "enum": ["pending", "processed"] },
+        "attempts": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "type", "targetUid", "resourceRef", "state", "attempts", "createdAt", "updatedAt"]
+    },
+    "MessPlan": {
+      "title": "MessPlan",
+      "description": "Owner-configured monthly or daily mess plan with slot rates, cutoffs, capacities, menus, and cancellation rules (Phase 5).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "type": { "type": "string", "enum": ["monthly", "daily"] },
+        "rateMinor": { "type": "integer" },
+        "includedSlots": { "type": "array" },
+        "cutoffMinutesBefore": { "type": "integer" },
+        "slotCapacity": { "type": "integer" },
+        "menus": { "type": "object" },
+        "cancellationRule": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "policyVersion": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "name", "type", "rateMinor", "includedSlots", "cutoffMinutesBefore", "slotCapacity", "menus", "cancellationRule", "policyVersion", "active", "actorUid", "createdAt", "updatedAt"]
+    },
+    "MessSubscription": {
+      "title": "MessSubscription",
+      "description": "Per-student monthly mess subscription with approval workflow and price snapshot (Phase 5).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "planId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "rateSnapshotMinor": { "type": "integer" },
+        "includedSlots": { "type": "array" },
+        "startDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "endDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "state": { "type": "string", "enum": ["pending_approval", "active", "paused", "cancelled"] },
+        "approvedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "policyVersion": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "studentUid", "studentDisplayName", "planId", "planName", "rateSnapshotMinor", "includedSlots", "startDate", "endDate", "state", "policyVersion", "createdAt", "updatedAt"]
+    },
+    "MealOrder": {
+      "title": "MealOrder",
+      "description": "Deterministic per-student daily slot meal order linked to subscription coverage or paid daily invoice (Phase 5).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "localDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "slot": { "type": "string", "enum": ["breakfast", "lunch", "dinner"] },
+        "entitlementSource": { "type": "string", "enum": ["subscription", "daily_paid"] },
+        "subscriptionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amountMinor": { "type": "integer" },
+        "invoiceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paymentVerified": { "type": "boolean" },
+        "state": { "type": "string", "enum": ["awaiting_payment", "ready", "redeemed", "cancelled", "expired"] },
+        "activeTokenHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "tokenCodePreview": { "type": "string", "maxLength": 40 },
+        "tokenExpiresAtIso": { "type": "string", "maxLength": 40 },
+        "redeemedAt": { "type": "string", "format": "date-time" },
+        "redeemedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fallbackNote": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "studentUid", "studentDisplayName", "localDate", "slot", "entitlementSource", "amountMinor", "paymentVerified", "state", "createdAt", "updatedAt"]
+    },
+    "MealToken": {
+      "title": "MealToken",
+      "description": "Hashed one-use opaque QR token record for atomic mess staff redemption (Phase 5).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "localDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "slot": { "type": "string", "enum": ["breakfast", "lunch", "dinner"] },
+        "entitlementSource": { "type": "string", "enum": ["subscription", "daily_paid"] },
+        "expiresAtIso": { "type": "string", "maxLength": 40 },
+        "state": { "type": "string", "enum": ["issued", "redeemed", "revoked", "expired"] },
+        "consumedAt": { "type": "string", "format": "date-time" },
+        "consumedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "revokedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "orderId", "studentUid", "localDate", "slot", "entitlementSource", "expiresAtIso", "state", "createdAt", "updatedAt"]
+    },
+    "HostelRequest": {
+      "title": "HostelRequest",
+      "description": "Auditable student request, complaint, suggestion, cleaning, or query with optimistic version lock and room linkage (Phase 6).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "type": { "type": "string", "enum": ["leave", "guest", "complaint", "staff_complaint", "suggestion", "cleaning", "query"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "details": { "type": "string", "minLength": 3, "maxLength": 1000 },
+        "confidential": { "type": "boolean" },
+        "accusedStaffUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedToUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedToName": { "type": "string", "maxLength": 100 },
+        "startDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "endDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "overnight": { "type": "boolean" },
+        "visitorName": { "type": "string", "maxLength": 100 },
+        "cleaningSlot": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["submitted", "in_review", "assigned", "approved", "rejected", "resolved", "closed", "cancelled"] },
+        "version": { "type": "integer" },
+        "decisionReason": { "type": "string", "maxLength": 240 },
+        "escalated": { "type": "boolean" },
+        "slaAckDueAtIso": { "type": "string", "maxLength": 40 },
+        "slaResolveDueAtIso": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "studentUid", "studentDisplayName", "type", "title", "details", "confidential", "status", "version", "escalated", "slaAckDueAtIso", "slaResolveDueAtIso", "createdAt", "updatedAt"]
+    },
+    "RequestPrivate": {
+      "title": "RequestPrivate",
+      "description": "Restricted confidential complaint payload separated from standard staff queues (Phase 6).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "accusedStaffUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "accusedStaffLabel": { "type": "string", "maxLength": 100 },
+        "confidentialDetails": { "type": "string", "minLength": 3, "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "requestId", "studentUid", "confidentialDetails", "createdAt"]
+    },
+    "RequestEvent": {
+      "title": "RequestEvent",
+      "description": "Append-only transition and reply history for a request (Phase 6).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "kind": { "type": "string", "enum": ["transition", "reply", "escalation"] },
+        "fromStatus": { "type": "string", "maxLength": 32 },
+        "toStatus": { "type": "string", "maxLength": 32 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "requestId", "actorUid", "actorName", "kind", "message", "createdAt"]
+    },
+    "HostelRule": {
+      "title": "HostelRule",
+      "description": "Immutable published hostel rule version (Phase 6).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "integer" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "content": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "effectiveDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "state": { "type": "string", "enum": ["published"] },
+        "publishedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "version", "title", "content", "effectiveDate", "state", "publishedByUid", "createdAt"]
+    },
+    "RuleAck": {
+      "title": "RuleAck",
+      "description": "Immutable student acknowledgement of an exact hostel rules version (Phase 6).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "versionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ruleVersion": { "type": "integer" },
+        "acknowledgedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "uid", "studentDisplayName", "versionId", "ruleVersion", "acknowledgedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Hostel or room-targeted notice (Phase 6).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 3, "maxLength": 1000 },
+        "audience": { "type": "string", "enum": ["all", "room", "staff"] },
+        "targetRoomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetRoomNumber": { "type": "string", "maxLength": 32 },
+        "effectiveDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "expiresDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "publishedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "title", "body", "audience", "effectiveDate", "expiresDate", "publishedByUid", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Durable per-user inbox item decoupled from push delivery (Phase 6).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["REQUEST_UPDATE", "ANNOUNCEMENT", "RULES_PUBLISHED"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "resourceRef": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "read": { "type": "boolean" },
+        "readAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "uid", "type", "title", "resourceRef", "read", "createdAt"]
     }
   },
   "firestore": {
@@ -405,7 +836,91 @@
     },
     "/hostels/{hid}/summaries/{summaryId}": {
       "schema": { "$ref": "#/entities/OccupancySummary" },
-      "description": "Derived occupancy summary document (summaries/occupancy) reconciled to canonical beds (Phase 3)."
+      "description": "Derived hostel summary documents (summaries/occupancy in Phase 3, summaries/billing in Phase 4)."
+    },
+    "/hostels/{hid}/billingPolicies/{policyId}": {
+      "schema": { "$ref": "#/entities/BillingPolicy" },
+      "description": "Hostel rent, late fee, proration, and security deposit policy versions (Phase 4)."
+    },
+    "/hostels/{hid}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Deterministic monthly student rent/fine invoices (Phase 4)."
+    },
+    "/hostels/{hid}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Submitted payment proofs, cash entries, verifications, and reversals (Phase 4)."
+    },
+    "/hostels/{hid}/paymentRefs/{referenceKey}": {
+      "schema": { "$ref": "#/entities/PaymentRef" },
+      "description": "Unique payment reference lock preventing duplicate reference replay (Phase 4)."
+    },
+    "/hostels/{hid}/paymentAllocations/{allocationId}": {
+      "schema": { "$ref": "#/entities/PaymentAllocation" },
+      "description": "Immutable posted payment and reversal allocations (Phase 4)."
+    },
+    "/hostels/{hid}/receipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/Receipt" },
+      "description": "Unique serialized payment and correction receipts (Phase 4)."
+    },
+    "/hostels/{hid}/deposits/{uid}": {
+      "schema": { "$ref": "#/entities/DepositAccount" },
+      "description": "Per-student security deposit liability account (Phase 4)."
+    },
+    "/hostels/{hid}/depositEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/DepositEvent" },
+      "description": "Immutable security deposit receipts, deductions, refunds, and disputes (Phase 4)."
+    },
+    "/hostels/{hid}/ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "Append-only double-entry accounting ledger (Phase 4)."
+    },
+    "/hostels/{hid}/outbox/{eventId}": {
+      "schema": { "$ref": "#/entities/OutboxEvent" },
+      "description": "Transactional outbox events for async receipt/notification delivery (Phase 4)."
+    },
+    "/hostels/{hid}/messPlans/{planId}": {
+      "schema": { "$ref": "#/entities/MessPlan" },
+      "description": "Owner-defined monthly and daily mess plans, menus, and slot cutoffs (Phase 5)."
+    },
+    "/hostels/{hid}/messSubscriptions/{subId}": {
+      "schema": { "$ref": "#/entities/MessSubscription" },
+      "description": "Student monthly mess subscriptions (Phase 5)."
+    },
+    "/hostels/{hid}/mealOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/MealOrder" },
+      "description": "Deterministic daily meal slot orders (Phase 5)."
+    },
+    "/hostels/{hid}/mealTokens/{tokenHash}": {
+      "schema": { "$ref": "#/entities/MealToken" },
+      "description": "Hashed one-use QR tokens for atomic mess redemption (Phase 5)."
+    },
+    "/hostels/{hid}/requests/{requestId}": {
+      "schema": { "$ref": "#/entities/HostelRequest" },
+      "description": "Student requests, complaints, suggestions, cleaning, and queries (Phase 6)."
+    },
+    "/hostels/{hid}/requestPrivate/{requestId}": {
+      "schema": { "$ref": "#/entities/RequestPrivate" },
+      "description": "Restricted confidential complaint details isolated from accused staff (Phase 6)."
+    },
+    "/hostels/{hid}/requests/{requestId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/RequestEvent" },
+      "description": "Append-only transition and reply events on a request (Phase 6)."
+    },
+    "/hostels/{hid}/rules/{versionId}": {
+      "schema": { "$ref": "#/entities/HostelRule" },
+      "description": "Immutable published hostel rule versions (Phase 6)."
+    },
+    "/hostels/{hid}/ruleAcks/{ackId}": {
+      "schema": { "$ref": "#/entities/RuleAck" },
+      "description": "Immutable student rule version acknowledgements (Phase 6)."
+    },
+    "/hostels/{hid}/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Targeted hostel/room/staff announcements (Phase 6)."
+    },
+    "/hostels/{hid}/notifications/{uid}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Durable user notification inbox items (Phase 6)."
     },
     "/hostels/{hid}/uploadIntents/{uploadId}": {
       "schema": { "$ref": "#/entities/UploadIntent" },

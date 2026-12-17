@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import {
+  Banknote,
   BedDouble,
   BookOpen,
   Building2,
+  ClipboardList,
   Flame,
   GraduationCap,
   RotateCcw,
   ShieldCheck,
   Terminal,
+  Utensils,
   X,
 } from 'lucide-react';
 import { DeveloperConsole } from './components/DeveloperConsole';
@@ -17,15 +20,24 @@ import { OwnerConsole } from './components/OwnerConsole';
 import { Phase1FirebaseConsole } from './components/Phase1FirebaseConsole';
 import { Phase2IdentityConsole } from './components/Phase2IdentityConsole';
 import { Phase3HousingConsole } from './components/Phase3HousingConsole';
+import { Phase4BillingConsole } from './components/Phase4BillingConsole';
+import { Phase5MessConsole } from './components/Phase5MessConsole';
+import { Phase6RequestsConsole } from './components/Phase6RequestsConsole';
 import { StudentConsole } from './components/StudentConsole';
 import { CommandResult, useMaskanStore } from './hooks/useMaskanStore';
 import { usePhase1Firebase } from './hooks/usePhase1Firebase';
 import { usePhase3Housing } from './hooks/usePhase3Housing';
+import { usePhase4Billing } from './hooks/usePhase4Billing';
+import { usePhase5Mess } from './hooks/usePhase5Mess';
+import { usePhase6Requests } from './hooks/usePhase6Requests';
 
 type ActiveWorkspace =
   | 'firebase_phase1'
   | 'firebase_phase2'
   | 'firebase_phase3'
+  | 'firebase_phase4'
+  | 'firebase_phase5'
+  | 'firebase_phase6'
   | 'owner'
   | 'student'
   | 'developer'
@@ -42,7 +54,41 @@ export function App() {
     ownMemberStatus: fb.ownMemberStatus,
     onRefreshParent: fb.refreshHostelData,
   });
-  const [workspace, setWorkspace] = useState<ActiveWorkspace>('firebase_phase3');
+  const billing = usePhase4Billing({
+    authReady: fb.authReady,
+    user: fb.user,
+    activeHostel: fb.activeHostel,
+    canReviewActiveHostel: fb.canReviewActiveHostel,
+    ownMemberRole: fb.ownMemberRole,
+    ownMemberStatus: fb.ownMemberStatus,
+    beds: housing.beds,
+    assignments: housing.assignments,
+    onRefreshParent: fb.refreshHostelData,
+  });
+  const mess = usePhase5Mess({
+    authReady: fb.authReady,
+    user: fb.user,
+    activeHostel: fb.activeHostel,
+    canReviewActiveHostel: fb.canReviewActiveHostel,
+    ownMemberRole: fb.ownMemberRole,
+    ownMemberStatus: fb.ownMemberStatus,
+    onRefreshParent: async () => {
+      await fb.refreshHostelData();
+      await billing.loadBillingData();
+    },
+  });
+  const reqStore = usePhase6Requests({
+    authReady: fb.authReady,
+    user: fb.user,
+    activeHostel: fb.activeHostel,
+    canReviewActiveHostel: fb.canReviewActiveHostel,
+    ownMemberRole: fb.ownMemberRole,
+    ownMemberStatus: fb.ownMemberStatus,
+    members: fb.members,
+    occupancyLocks: housing.occupancyLocks,
+    onRefreshParent: fb.refreshHostelData,
+  });
+  const [workspace, setWorkspace] = useState<ActiveWorkspace>('firebase_phase6');
   const [selectedHostelId, setSelectedHostelId] = useState<string>(store.state.hostels[0].id);
   const [toast, setToast] = useState<CommandResult | null>(null);
 
@@ -98,6 +144,36 @@ export function App() {
                 }`}
               >
                 <BedDouble className="h-3.5 w-3.5" /> Phase 3 (Rooms &amp; Beds)
+              </button>
+              <button
+                onClick={() => setWorkspace('firebase_phase4')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap ${
+                  workspace === 'firebase_phase4'
+                    ? 'bg-emerald-700 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <Banknote className="h-3.5 w-3.5" /> Phase 4 (Billing &amp; Deposits)
+              </button>
+              <button
+                onClick={() => setWorkspace('firebase_phase5')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap ${
+                  workspace === 'firebase_phase5'
+                    ? 'bg-emerald-700 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <Utensils className="h-3.5 w-3.5" /> Phase 5 (Mess &amp; QR)
+              </button>
+              <button
+                onClick={() => setWorkspace('firebase_phase6')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap ${
+                  workspace === 'firebase_phase6'
+                    ? 'bg-emerald-700 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <ClipboardList className="h-3.5 w-3.5" /> Phase 6 (Requests &amp; Rules)
               </button>
               <button
                 onClick={() => setWorkspace('owner')}
@@ -205,6 +281,39 @@ export function App() {
             <Phase3HousingConsole
               fb={fb}
               housing={housing}
+              onNotify={notify}
+              onGoToPhase1={() => setWorkspace('firebase_phase1')}
+              onGoToPhase2={() => setWorkspace('firebase_phase2')}
+            />
+          )}
+
+          {workspace === 'firebase_phase4' && (
+            <Phase4BillingConsole
+              fb={fb}
+              housing={housing}
+              billing={billing}
+              onNotify={notify}
+              onGoToPhase1={() => setWorkspace('firebase_phase1')}
+              onGoToPhase2={() => setWorkspace('firebase_phase2')}
+            />
+          )}
+
+          {workspace === 'firebase_phase5' && (
+            <Phase5MessConsole
+              fb={fb}
+              mess={mess}
+              onNotify={notify}
+              onGoToPhase1={() => setWorkspace('firebase_phase1')}
+              onGoToPhase2={() => setWorkspace('firebase_phase2')}
+              onGoToPhase4={() => setWorkspace('firebase_phase4')}
+            />
+          )}
+
+          {workspace === 'firebase_phase6' && (
+            <Phase6RequestsConsole
+              fb={fb}
+              housing={housing}
+              reqStore={reqStore}
               onNotify={notify}
               onGoToPhase1={() => setWorkspace('firebase_phase1')}
               onGoToPhase2={() => setWorkspace('firebase_phase2')}

@@ -1,6 +1,6 @@
 # MASKAN — Living Project Context
 
-**Last updated:** 2026-12-17 | **Current phase:** 1 (not started) | **Status:** Documentation drafted only
+**Last updated:** 2026-12-17 | **Current phase:** 6 (implemented locally; rules deploy pending Firebase CLI) | **Status:** Phases 1–6 implemented (Web React/Vite + TypeScript + Live Firestore)
 
 This file is the persistent project handoff. Update it after every phase, meaningful decision, bug fix or migration. Keep it in the repository root, alongside Git history. Do not paste real student data, CNICs, secrets, OTPs, access tokens or production credentials here.
 
@@ -139,4 +139,76 @@ Start Phase 1. Inspect or create the repository skeleton. Confirm dev-only confi
 - 2026-12-16 — Phase 2 Student Registration & Identity (Live Firestore): Updated `firebase-blueprint.json`, `docs/security_spec.md`, and `firestore.rules` (deployed & ESLint-clean) to isolate `identityRecords`, `emergencyProfiles`, immutable `consents/{uid}/versions`, and sanitized `directory` entries. Added Phase 2 UI (`Phase2IdentityConsole.tsx`) supporting consent capture, 13-digit CNIC format validation, optional blood group/accessibility fields, human review (`verified` / `needs_correction` / `rejected`), correction resubmission, rejected-applicant appeals, and CNIC purge/deletion workflows.
 
 - 2026-12-16 — Phase 3 Rooms, Beds & Occupancy (Live Firestore): Updated `firebase-blueprint.json`, `docs/security_spec.md`, and `firestore.rules` (ESLint-verified & deployed via `fax.DeployRules`) with `buildings`, `rooms`, `beds`, `occupancyLocks`, `assignments`, and `summaries/occupancy` using `existsAfter`/`getAfter` transactional lock verification. Built `src/hooks/usePhase3Housing.ts` (`createBuilding`, `createRoomWithBeds` quick wizard, `toggleBedMaintenance`, `updateBedDetails`, atomic `runTransaction` for `assignBed`, `transferBed`, `checkoutStudent`, and `reconcileOccupancy`) and `src/components/Phase3HousingConsole.tsx` (rooms/beds dashboard, unassigned verified queue, arrivals/departures ledger, and default room+roommates view for verified students). Scope confirmed: rooms/beds only without temporary reservations or vehicles/gate events yet.
+
+- 2026-12-17 — Phase 4 Rent, Receipts, Fines & Security Deposits (F05, Live Firestore): Updated `firebase-blueprint.json`, `docs/security_spec.md`, and `firestore.rules` (`isHostelFinance` role helper, deterministic `rent_{uid}_{period}` invoices, `billingPolicies`, `payments` + atomic `paymentRefs` idempotency locks, append-only `paymentAllocations`, `receipts` with `correction_receipt` support, separate `deposits` liability + `depositEvents`, append-only balanced `ledger` postings, `outbox`, and `summaries/billing`). Added pure integer-paisa billing math in `src/utils/billingMath.ts`, transactional Firestore hook `src/hooks/usePhase4Billing.ts`, UI workspace `src/components/Phase4BillingConsole.tsx` wired into `src/App.tsx`, and unit tests `tests/billingMath.test.ts`. Verified `npx eslint firestore.rules`, `npm run lint` (`tsc --noEmit`), `npm test` (7/7 passing), and `npm run build` (`vite build`). Firestore rules deployment (`firebase deploy --only firestore:rules`) and live Firestore emulator/integration tests remain NOT RUN (no `firebase` CLI installed in environment).
+
+### Phase 4 — Rent, receipts, fines and security deposits (F05)
+
+- Status: IN PROGRESS (code, rules, and unit tests passing; awaiting `firestore.rules` deploy and live smoke test)
+- Date and author/model: 2026-12-17 (Gemini 4 Hydrogen)
+- PRD requirement IDs and acceptance gate: F05 (Phase 4)
+- Input context: `main` at `ce3e1ae`, inspected `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATA_FLOW_DIAGRAM.md`, `docs/security_spec.md`, `firebase-blueprint.json`, `firestore.rules`, `src/App.tsx`, `src/hooks/usePhase1Firebase.ts`, `src/hooks/usePhase3Housing.ts`.
+- Implementation summary and changed file paths:
+  - `.gitignore` (ignore `node_modules/`, `dist/`, `.env*`, `*.tsbuildinfo`)
+  - `docs/security_spec.md` (added Phase 4 billing, receipt, deposit, and ledger invariants)
+  - `firebase-blueprint.json` (added `BillingPolicy`, `Invoice`, `Payment`, `PaymentRef`, `PaymentAllocation`, `Receipt`, `DepositAccount`, `DepositEvent`, `LedgerEntry`, `OutboxEvent`)
+  - `firestore.rules` (added `isHostelFinance` and Phase 4 validators + rules)
+  - `src/utils/billingMath.ts` (integer paisa calculations, reference normalization, proration, due/grace dates, capped late fees, ledger posting validator, trial balance reconciliation)
+  - `src/hooks/usePhase4Billing.ts` (live Firestore transactions for policy, monthly invoice run, fines/waivers/void, proof submission, verification, rejection, direct payment, reversal, and deposit receipt/deduction/refund/dispute)
+  - `src/components/Phase4BillingConsole.tsx` (Owner/Accountant finance workspace + verified Student billing & deposit portal)
+  - `src/App.tsx` (wired `usePhase4Billing` and Phase 4 workspace tab)
+  - `tests/billingMath.test.ts` and `package.json` (`test` script)
+- Commands actually run:
+  - `npx eslint firestore.rules` -> exited 0
+  - `npm run lint` (`tsc --noEmit`) -> exited 0
+  - `npm test` (`node --test tests/*.test.ts`) -> 7/7 tests passed
+  - `npm run build` (`vite build`) -> succeeded (`dist/assets/index-7O6zuL8e.js`)
+- Remaining blockers / next step:
+  - Deploy updated `firestore.rules` to Firebase project `gen-lang-client-0536677432` before exercising Phase 4 writes in the live app, and verify live owner + student billing flows.
+  - Next phase after Phase 4 verification: Phase 5 — Mess management and QR (F06).
+
+- 2026-12-17 — Phase 5 Mess Management & One-Use QR (F06, Live Firestore): Updated `firebase-blueprint.json`, `docs/security_spec.md`, and `firestore.rules` (`isHostelMessStaff` role helper, `messPlans`, deterministic `messSubscriptions/sub_{uid}`, deterministic `mealOrders/meal_{uid}_{localDate}_{slot}`, SHA-256 hashed `mealTokens/{tokenHash}`, daily `meal_` invoices, and atomic `getAfter` one-use token redemption). Extended `src/hooks/usePhase4Billing.ts` so monthly rent invoices automatically include active mess subscriptions (`Mess Revenue`) without double-charging covered daily meals, and verifying a daily meal invoice unlocks its `mealOrders` entry to `ready`. Added `src/utils/messMath.ts`, `src/hooks/usePhase5Mess.ts`, `src/components/Phase5MessConsole.tsx` wired into `src/App.tsx`, and `tests/messMath.test.ts`. Verified `npx eslint firestore.rules`, `npm run lint` (`tsc --noEmit`), `npm test` (12/12 passing), and `npm run build` (`vite build`).
+
+### Phase 5 — Mess management and QR (F06)
+
+- Status: IN PROGRESS (code, rules, and unit tests passing; awaiting `firestore.rules` deploy and live smoke test)
+- Date and author/model: 2026-12-17 (Gemini 4 Hydrogen)
+- PRD requirement IDs and acceptance gate: F06 (Phase 5)
+- Implementation summary and changed file paths:
+  - `docs/security_spec.md`, `firebase-blueprint.json`, `firestore.rules` (Phase 5 Mess & QR schemas, `isHostelMessStaff`, atomic hashed token redemption, combined/daily invoice rules)
+  - `src/utils/messMath.ts` (entitlement evaluation, Asia/Karachi cutoff checks, opaque token + SHA-256 hashing, one-use redemption validation, daily count reconciliation)
+  - `src/hooks/usePhase4Billing.ts` (combined Rent+Mess monthly invoice generation + daily meal invoice verification unlocking `mealOrders`)
+  - `src/hooks/usePhase5Mess.ts` (`setMessPlan`, `subscribeMess`, `reviewSubscription`, `orderDailyMeal`, `issueMealToken` with old-token revocation, `redeemMealToken`, `manualFallbackRedeem`, `cancelMeal`)
+  - `src/components/Phase5MessConsole.tsx` & `src/App.tsx` (Owner/Mess Staff scanner & plan workspace + Student subscription/order/QR pass view)
+  - `tests/messMath.test.ts` (5 unit tests covering subscription coverage, cutoff enforcement, hashing, concurrent replay rejection, and daily reconciliation)
+- Commands actually run:
+  - `npx eslint firestore.rules` -> exited 0
+  - `npm run lint` (`tsc --noEmit`) -> exited 0
+  - `npm test` (`node --test tests/*.test.ts`) -> 12/12 tests passed (7 Phase 4 + 5 Phase 5)
+  - `npm run build` (`vite build`) -> succeeded (`dist/assets/index-Bl7nAy2X.js`)
+- Remaining blockers / next step:
+  - Deploy `firestore.rules` (`firebase deploy --only firestore:rules`) to `gen-lang-client-0536677432` and run live smoke test across Phase 4 + Phase 5.
+  - Next phase: Phase 6 — Requests, complaints, rules and alerts (F07–F08).
+
+- 2026-12-17 — Phase 6 Requests, Complaints, Rules & Durable Alerts (F07–F08, Live Firestore): Updated `firebase-blueprint.json`, `docs/security_spec.md`, and `firestore.rules` (`requests/{requestId}` with optimistic `version` lock, `requests/{requestId}/events/{eventId}`, restricted `requestPrivate/{requestId}` blocking accused staff/managers, immutable `rules/{versionId}`, deterministic `ruleAcks/{uid}_{versionId}`, targeted `announcements`, durable `notifications/{uid}/items`, and `summaries/roomRequestIndicators`). Added `src/utils/requestMath.ts`, `src/hooks/usePhase6Requests.ts`, `src/components/Phase6RequestsConsole.tsx` wired into `src/App.tsx`, and `tests/requestMath.test.ts`. Verified `npx eslint firestore.rules`, `npm run lint` (`tsc --noEmit`), `npm test` (17/17 passing), and `npm run build` (`vite build`).
+
+### Phase 6 — Requests, complaints, rules and alerts (F07–F08)
+
+- Status: IN PROGRESS (code, rules, and unit tests passing; awaiting `firestore.rules` deploy and live smoke test)
+- Date and author/model: 2026-12-17 (Gemini 4 Hydrogen)
+- PRD requirement IDs and acceptance gate: F07–F08 (Phase 6)
+- Implementation summary and changed file paths:
+  - `docs/security_spec.md`, `firebase-blueprint.json`, `firestore.rules` (versioned request transitions, confidential `requestPrivate` isolation, immutable rules/acks, announcements, durable inbox, and `roomRequestIndicators`)
+  - `src/utils/requestMath.ts` (permission vs service transitions, confidentiality/accused-actor guard, 24h/72h SLA evaluation, sanitized room indicator aggregation, announcement visibility)
+  - `src/hooks/usePhase6Requests.ts` (`createRequest`, `transitionRequest`, `replyToRequest`, `loadRequestEvents`, `publishRules`, `acknowledgeRules`, `publishAnnouncement`, `markNotificationRead`, `reconcileRoomIndicators`)
+  - `src/components/Phase6RequestsConsole.tsx` & `src/App.tsx` (Owner/Manager queue, Assigned Staff task queue, Student submission/thread/rules/inbox portal)
+  - `tests/requestMath.test.ts` (5 unit tests covering lifecycles, confidential complaint isolation, SLA targets, room indicators, and announcement targeting)
+- Commands actually run:
+  - `npx eslint firestore.rules` -> exited 0
+  - `npm run lint` (`tsc --noEmit`) -> exited 0
+  - `npm test` (`node --test tests/*.test.ts`) -> 17/17 tests passed (7 Phase 4 + 5 Phase 5 + 5 Phase 6)
+  - `npm run build` (`vite build`) -> succeeded (`dist/assets/index-CEEbCXuS.js`)
+- Remaining blockers / next step:
+  - Deploy `firestore.rules` (`firebase deploy --only firestore:rules`) to `gen-lang-client-0536677432` and run live smoke tests for Phases 4–6.
+  - Next phase: Phase 7 — Staff management and finance dashboard (F09–F10 core).
 

@@ -69,6 +69,20 @@ service cloud.firestore {
       );
     }
 
+    function isHostelFinance(hid) {
+      return isHostelOwner(hid) || (
+        isActiveMember(hid) &&
+        get(/databases/$(database)/documents/hostels/$(hid)/members/$(request.auth.uid)).data.role in ['owner', 'manager', 'accountant']
+      );
+    }
+
+    function isHostelMessStaff(hid) {
+      return isHostelReviewer(hid) || (
+        isActiveMember(hid) &&
+        get(/databases/$(database)/documents/hostels/$(hid)/members/$(request.auth.uid)).data.role in ['owner', 'manager', 'staff']
+      );
+    }
+
     function isValidUserAccount(data) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly(['uid', 'displayName', 'email', 'defaultHostelId', 'createdAt', 'updatedAt']) &&
@@ -289,6 +303,431 @@ service cloud.firestore {
         data.unavailableBeds is int && data.unavailableBeds >= 0 &&
         data.activeStudents is int && data.activeStudents >= 0 &&
         data.totalBeds == data.availableBeds + data.occupiedBeds + data.unavailableBeds &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBillingPolicy(data, hid) {
+      return data.keys().hasAll(['hostelId', 'version', 'billingDay', 'dueDay', 'graceDays', 'lateFeeMode', 'lateFeeMinor', 'lateFeeCapMinor', 'prorationEnabled', 'defaultDepositMinor', 'active', 'actorUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'version', 'billingDay', 'dueDay', 'graceDays', 'lateFeeMode', 'lateFeeMinor', 'lateFeeCapMinor', 'prorationEnabled', 'defaultDepositMinor', 'active', 'actorUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.version is int && data.version >= 1 &&
+        data.billingDay is int && data.billingDay >= 1 && data.billingDay <= 28 &&
+        data.dueDay is int && data.dueDay >= 1 && data.dueDay <= 28 &&
+        data.graceDays is int && data.graceDays >= 0 && data.graceDays <= 30 &&
+        data.lateFeeMode in ['fixed', 'capped_percent'] &&
+        data.lateFeeMinor is int && data.lateFeeMinor >= 0 && data.lateFeeMinor <= 5000000 &&
+        data.lateFeeCapMinor is int && data.lateFeeCapMinor >= 0 && data.lateFeeCapMinor <= 10000000 &&
+        data.prorationEnabled is bool &&
+        data.defaultDepositMinor is int && data.defaultDepositMinor >= 0 && data.defaultDepositMinor <= 100000000 &&
+        data.active is bool &&
+        isValidId(data.actorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInvoice(data, hid) {
+      return data.keys().hasAll(['hostelId', 'studentUid', 'studentDisplayName', 'period', 'lines', 'rentMinor', 'fineMinor', 'waivedMinor', 'totalMinor', 'paidMinor', 'dueDate', 'graceEndsDate', 'state', 'policyVersion', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'studentUid', 'studentDisplayName', 'assignmentId', 'roomNumber', 'bedLabel', 'period', 'lines', 'rentMinor', 'messMinor', 'fineMinor', 'waivedMinor', 'totalMinor', 'paidMinor', 'dueDate', 'graceEndsDate', 'state', 'policyVersion', 'voidReason', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.studentUid) &&
+        data.studentDisplayName is string && data.studentDisplayName.size() >= 1 && data.studentDisplayName.size() <= 100 &&
+        (!('assignmentId' in data) || isValidId(data.assignmentId)) &&
+        (!('roomNumber' in data) || (data.roomNumber is string && data.roomNumber.size() >= 1 && data.roomNumber.size() <= 32)) &&
+        (!('bedLabel' in data) || (data.bedLabel is string && data.bedLabel.size() >= 1 && data.bedLabel.size() <= 40)) &&
+        data.period is string && data.period.matches('^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$') &&
+        data.lines is list && data.lines.size() >= 1 && data.lines.size() <= 20 &&
+        data.rentMinor is int && data.rentMinor >= 0 && data.rentMinor <= 100000000 &&
+        (!('messMinor' in data) || (data.messMinor is int && data.messMinor >= 0 && data.messMinor <= 100000000)) &&
+        data.fineMinor is int && data.fineMinor >= 0 && data.fineMinor <= 100000000 &&
+        data.waivedMinor is int && data.waivedMinor >= 0 && data.waivedMinor <= data.fineMinor &&
+        data.totalMinor is int && data.totalMinor >= 0 &&
+        data.totalMinor == data.rentMinor + (('messMinor' in data) ? data.messMinor : 0) + data.fineMinor - data.waivedMinor &&
+        data.paidMinor is int && data.paidMinor >= 0 && data.paidMinor <= data.totalMinor &&
+        data.dueDate is string && data.dueDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.graceEndsDate is string && data.graceEndsDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.state in ['open', 'partial', 'paid', 'void'] &&
+        data.policyVersion is int && data.policyVersion >= 1 &&
+        (!('voidReason' in data) || (data.voidReason is string && data.voidReason.size() <= 200)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data, hid) {
+      return data.keys().hasAll(['hostelId', 'invoiceId', 'studentUid', 'studentDisplayName', 'method', 'amountMinor', 'currency', 'referenceKey', 'proofNote', 'state', 'submittedByUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'invoiceId', 'studentUid', 'studentDisplayName', 'method', 'amountMinor', 'currency', 'referenceKey', 'proofNote', 'uploadIntentId', 'state', 'submittedByUid', 'verifiedByUid', 'verifiedAt', 'rejectionReason', 'reversedByUid', 'reversedAt', 'reversalReason', 'receiptId', 'receiptSerial', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.invoiceId) &&
+        isValidId(data.studentUid) &&
+        data.studentDisplayName is string && data.studentDisplayName.size() >= 1 && data.studentDisplayName.size() <= 100 &&
+        data.method in ['bank_transfer', 'cash', 'easypaisa_manual', 'jazzcash_manual'] &&
+        data.amountMinor is int && data.amountMinor > 0 && data.amountMinor <= 100000000 &&
+        data.currency == 'PKR' &&
+        data.referenceKey is string && data.referenceKey.size() >= 3 && data.referenceKey.size() <= 64 && data.referenceKey.matches('^[A-Z0-9_\\-]+$') &&
+        data.proofNote is string && data.proofNote.size() >= 2 && data.proofNote.size() <= 240 &&
+        (!('uploadIntentId' in data) || isValidId(data.uploadIntentId)) &&
+        data.state in ['submitted', 'under_review', 'verified', 'rejected', 'reversed'] &&
+        isValidId(data.submittedByUid) &&
+        (!('verifiedByUid' in data) || isValidId(data.verifiedByUid)) &&
+        (!('verifiedAt' in data) || data.verifiedAt is timestamp) &&
+        (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 200)) &&
+        (!('reversedByUid' in data) || isValidId(data.reversedByUid)) &&
+        (!('reversedAt' in data) || data.reversedAt is timestamp) &&
+        (!('reversalReason' in data) || (data.reversalReason is string && data.reversalReason.size() <= 200)) &&
+        (!('receiptId' in data) || isValidId(data.receiptId)) &&
+        (!('receiptSerial' in data) || (data.receiptSerial is string && data.receiptSerial.size() >= 3 && data.receiptSerial.size() <= 40)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentRef(data, hid, refKey) {
+      return data.keys().hasAll(['hostelId', 'referenceKey', 'paymentId', 'invoiceId', 'studentUid', 'amountMinor', 'createdAt']) &&
+        data.keys().hasOnly(['hostelId', 'referenceKey', 'paymentId', 'invoiceId', 'studentUid', 'amountMinor', 'createdAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.referenceKey is string && data.referenceKey == refKey &&
+        refKey.size() >= 3 && refKey.size() <= 64 && refKey.matches('^[A-Z0-9_\\-]+$') &&
+        isValidId(data.paymentId) &&
+        isValidId(data.invoiceId) &&
+        isValidId(data.studentUid) &&
+        data.amountMinor is int && data.amountMinor > 0 && data.amountMinor <= 100000000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPaymentAllocation(data, hid) {
+      return data.keys().hasAll(['hostelId', 'paymentId', 'invoiceId', 'studentUid', 'amountMinor', 'kind', 'actorUid', 'createdAt']) &&
+        data.keys().hasOnly(['hostelId', 'paymentId', 'invoiceId', 'studentUid', 'amountMinor', 'kind', 'reversalOfAllocationId', 'actorUid', 'createdAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.paymentId) &&
+        isValidId(data.invoiceId) &&
+        isValidId(data.studentUid) &&
+        data.amountMinor is int && data.amountMinor > 0 && data.amountMinor <= 100000000 &&
+        data.kind in ['payment', 'reversal'] &&
+        (!('reversalOfAllocationId' in data) || isValidId(data.reversalOfAllocationId)) &&
+        isValidId(data.actorUid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReceipt(data, hid) {
+      return data.keys().hasAll(['hostelId', 'paymentId', 'invoiceId', 'studentUid', 'studentDisplayName', 'serial', 'amountMinor', 'currency', 'method', 'documentState', 'kind', 'issuedByUid', 'issuedAt', 'createdAt']) &&
+        data.keys().hasOnly(['hostelId', 'paymentId', 'invoiceId', 'studentUid', 'studentDisplayName', 'serial', 'amountMinor', 'currency', 'method', 'documentState', 'kind', 'correctionOfReceiptId', 'issuedByUid', 'issuedAt', 'createdAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.paymentId) &&
+        isValidId(data.invoiceId) &&
+        isValidId(data.studentUid) &&
+        data.studentDisplayName is string && data.studentDisplayName.size() >= 1 && data.studentDisplayName.size() <= 100 &&
+        data.serial is string && data.serial.size() >= 3 && data.serial.size() <= 40 &&
+        data.amountMinor is int && data.amountMinor > 0 && data.amountMinor <= 100000000 &&
+        data.currency == 'PKR' &&
+        data.method in ['bank_transfer', 'cash', 'easypaisa_manual', 'jazzcash_manual'] &&
+        data.documentState in ['issued', 'superseded'] &&
+        data.kind in ['payment_receipt', 'correction_receipt'] &&
+        (!('correctionOfReceiptId' in data) || isValidId(data.correctionOfReceiptId)) &&
+        isValidId(data.issuedByUid) &&
+        data.issuedAt is timestamp &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidDepositAccount(data, hid, uid) {
+      return data.keys().hasAll(['hostelId', 'uid', 'studentDisplayName', 'requiredMinor', 'receivedMinor', 'heldMinor', 'deductedMinor', 'refundedMinor', 'state', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'uid', 'studentDisplayName', 'requiredMinor', 'receivedMinor', 'heldMinor', 'deductedMinor', 'refundedMinor', 'state', 'disputeNote', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.uid) && data.uid == uid &&
+        data.studentDisplayName is string && data.studentDisplayName.size() >= 1 && data.studentDisplayName.size() <= 100 &&
+        data.requiredMinor is int && data.requiredMinor >= 0 && data.requiredMinor <= 100000000 &&
+        data.receivedMinor is int && data.receivedMinor >= 0 && data.receivedMinor <= 100000000 &&
+        data.deductedMinor is int && data.deductedMinor >= 0 && data.deductedMinor <= 100000000 &&
+        data.refundedMinor is int && data.refundedMinor >= 0 && data.refundedMinor <= 100000000 &&
+        data.heldMinor is int && data.heldMinor >= 0 &&
+        data.heldMinor == data.receivedMinor - data.deductedMinor - data.refundedMinor &&
+        data.state in ['unpaid', 'partial', 'held', 'disputed', 'settled'] &&
+        (!('disputeNote' in data) || (data.disputeNote is string && data.disputeNote.size() <= 240)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDepositEvent(data, hid) {
+      return data.keys().hasAll(['hostelId', 'studentUid', 'kind', 'amountMinor', 'reason', 'approvedByUid', 'createdAt']) &&
+        data.keys().hasOnly(['hostelId', 'studentUid', 'kind', 'amountMinor', 'reason', 'evidenceRef', 'ledgerEntryId', 'approvedByUid', 'createdAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.studentUid) &&
+        data.kind in ['receipt', 'deduction', 'refund', 'dispute'] &&
+        data.amountMinor is int && data.amountMinor >= 0 && data.amountMinor <= 100000000 &&
+        data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 240 &&
+        (!('evidenceRef' in data) || (data.evidenceRef is string && data.evidenceRef.size() <= 160)) &&
+        (!('ledgerEntryId' in data) || isValidId(data.ledgerEntryId)) &&
+        isValidId(data.approvedByUid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPostingItem(p) {
+      return p is map &&
+        p.keys().hasAll(['account', 'debitMinor', 'creditMinor']) &&
+        p.keys().hasOnly(['account', 'debitMinor', 'creditMinor']) &&
+        p.account is string && p.account.size() >= 2 && p.account.size() <= 60 &&
+        p.debitMinor is int && p.debitMinor >= 0 &&
+        p.creditMinor is int && p.creditMinor >= 0 &&
+        (p.debitMinor > 0 || p.creditMinor > 0) &&
+        !(p.debitMinor > 0 && p.creditMinor > 0);
+    }
+
+    function postingsMatchTotals(postings, totalDebit, totalCredit) {
+      return (postings.size() == 2 &&
+          isValidPostingItem(postings[0]) && isValidPostingItem(postings[1]) &&
+          postings[0].debitMinor + postings[1].debitMinor == totalDebit &&
+          postings[0].creditMinor + postings[1].creditMinor == totalCredit) ||
+        (postings.size() == 3 &&
+          isValidPostingItem(postings[0]) && isValidPostingItem(postings[1]) && isValidPostingItem(postings[2]) &&
+          postings[0].debitMinor + postings[1].debitMinor + postings[2].debitMinor == totalDebit &&
+          postings[0].creditMinor + postings[1].creditMinor + postings[2].creditMinor == totalCredit) ||
+        (postings.size() == 4 &&
+          isValidPostingItem(postings[0]) && isValidPostingItem(postings[1]) && isValidPostingItem(postings[2]) && isValidPostingItem(postings[3]) &&
+          postings[0].debitMinor + postings[1].debitMinor + postings[2].debitMinor + postings[3].debitMinor == totalDebit &&
+          postings[0].creditMinor + postings[1].creditMinor + postings[2].creditMinor + postings[3].creditMinor == totalCredit);
+    }
+
+    function isValidLedgerEntry(data, hid) {
+      return data.keys().hasAll(['hostelId', 'sourceType', 'sourceId', 'description', 'currency', 'effectiveDate', 'postings', 'totalDebitMinor', 'totalCreditMinor', 'actorUid', 'createdAt']) &&
+        data.keys().hasOnly(['hostelId', 'sourceType', 'sourceId', 'description', 'currency', 'effectiveDate', 'postings', 'totalDebitMinor', 'totalCreditMinor', 'reversalOfEntryId', 'actorUid', 'createdAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.sourceType in ['invoice', 'fine', 'waiver', 'payment', 'deposit', 'reversal'] &&
+        isValidId(data.sourceId) &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 200 &&
+        data.currency == 'PKR' &&
+        data.effectiveDate is string && data.effectiveDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.totalDebitMinor is int && data.totalDebitMinor > 0 &&
+        data.totalCreditMinor is int && data.totalCreditMinor == data.totalDebitMinor &&
+        data.postings is list &&
+        postingsMatchTotals(data.postings, data.totalDebitMinor, data.totalCreditMinor) &&
+        (!('reversalOfEntryId' in data) || isValidId(data.reversalOfEntryId)) &&
+        isValidId(data.actorUid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidOutboxEvent(data, hid) {
+      return data.keys().hasAll(['hostelId', 'type', 'targetUid', 'resourceRef', 'state', 'attempts', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'type', 'targetUid', 'resourceRef', 'state', 'attempts', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.type in ['INVOICE_ISSUED', 'RECEIPT_READY', 'PAYMENT_REVERSED', 'DEPOSIT_SETTLED', 'REQUEST_NOTIFICATION', 'ANNOUNCEMENT_PUSH', 'RULES_PUBLISHED'] &&
+        isValidId(data.targetUid) &&
+        data.resourceRef is string && data.resourceRef.size() >= 1 && data.resourceRef.size() <= 160 &&
+        data.state in ['pending', 'processed'] &&
+        data.attempts is int && data.attempts >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBillingSummary(data, hid) {
+      return data.keys().hasAll(['hostelId', 'nextReceiptNumber', 'totalInvoicedMinor', 'totalCollectedMinor', 'totalDepositHeldMinor', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'nextReceiptNumber', 'totalInvoicedMinor', 'totalCollectedMinor', 'totalDepositHeldMinor', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.nextReceiptNumber is int && data.nextReceiptNumber >= 1 &&
+        data.totalInvoicedMinor is int && data.totalInvoicedMinor >= 0 &&
+        data.totalCollectedMinor is int && data.totalCollectedMinor >= 0 &&
+        data.totalDepositHeldMinor is int && data.totalDepositHeldMinor >= 0 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMessPlan(data, hid) {
+      return data.keys().hasAll(['hostelId', 'name', 'type', 'rateMinor', 'includedSlots', 'cutoffMinutesBefore', 'slotCapacity', 'menus', 'cancellationRule', 'policyVersion', 'active', 'actorUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'name', 'type', 'rateMinor', 'includedSlots', 'cutoffMinutesBefore', 'slotCapacity', 'menus', 'cancellationRule', 'policyVersion', 'active', 'actorUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.type in ['monthly', 'daily'] &&
+        data.rateMinor is int && data.rateMinor >= 0 && data.rateMinor <= 100000000 &&
+        data.includedSlots is list && data.includedSlots.size() >= 1 && data.includedSlots.size() <= 3 &&
+        data.cutoffMinutesBefore is int && data.cutoffMinutesBefore >= 0 && data.cutoffMinutesBefore <= 1440 &&
+        data.slotCapacity is int && data.slotCapacity >= 1 && data.slotCapacity <= 2000 &&
+        data.menus is map &&
+        data.menus.keys().hasAll(['breakfast', 'lunch', 'dinner']) &&
+        data.menus.keys().hasOnly(['breakfast', 'lunch', 'dinner']) &&
+        data.cancellationRule is string && data.cancellationRule.size() >= 2 && data.cancellationRule.size() <= 200 &&
+        data.policyVersion is int && data.policyVersion >= 1 &&
+        data.active is bool &&
+        isValidId(data.actorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMessSubscription(data, hid, subId) {
+      return data.keys().hasAll(['hostelId', 'studentUid', 'studentDisplayName', 'planId', 'planName', 'rateSnapshotMinor', 'includedSlots', 'startDate', 'endDate', 'state', 'policyVersion', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'studentUid', 'studentDisplayName', 'planId', 'planName', 'rateSnapshotMinor', 'includedSlots', 'startDate', 'endDate', 'state', 'approvedByUid', 'policyVersion', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.studentUid) &&
+        subId == 'sub_' + data.studentUid &&
+        data.studentDisplayName is string && data.studentDisplayName.size() >= 1 && data.studentDisplayName.size() <= 100 &&
+        isValidId(data.planId) &&
+        data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 100 &&
+        data.rateSnapshotMinor is int && data.rateSnapshotMinor >= 0 && data.rateSnapshotMinor <= 100000000 &&
+        data.includedSlots is list && data.includedSlots.size() >= 1 && data.includedSlots.size() <= 3 &&
+        data.startDate is string && data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.endDate is string && data.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.state in ['pending_approval', 'active', 'paused', 'cancelled'] &&
+        (!('approvedByUid' in data) || isValidId(data.approvedByUid)) &&
+        data.policyVersion is int && data.policyVersion >= 1 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMealOrder(data, hid, orderId) {
+      return data.keys().hasAll(['hostelId', 'studentUid', 'studentDisplayName', 'localDate', 'slot', 'entitlementSource', 'amountMinor', 'paymentVerified', 'state', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'studentUid', 'studentDisplayName', 'localDate', 'slot', 'entitlementSource', 'subscriptionId', 'planId', 'amountMinor', 'invoiceId', 'paymentVerified', 'state', 'activeTokenHash', 'tokenCodePreview', 'tokenExpiresAtIso', 'redeemedAt', 'redeemedByUid', 'fallbackNote', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.studentUid) &&
+        data.studentDisplayName is string && data.studentDisplayName.size() >= 1 && data.studentDisplayName.size() <= 100 &&
+        data.localDate is string && data.localDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.slot in ['breakfast', 'lunch', 'dinner'] &&
+        orderId == 'meal_' + data.studentUid + '_' + data.localDate + '_' + data.slot &&
+        data.entitlementSource in ['subscription', 'daily_paid'] &&
+        (!('subscriptionId' in data) || isValidId(data.subscriptionId)) &&
+        (!('planId' in data) || isValidId(data.planId)) &&
+        data.amountMinor is int && data.amountMinor >= 0 && data.amountMinor <= 100000000 &&
+        (!('invoiceId' in data) || isValidId(data.invoiceId)) &&
+        data.paymentVerified is bool &&
+        data.state in ['awaiting_payment', 'ready', 'redeemed', 'cancelled', 'expired'] &&
+        (!('activeTokenHash' in data) || (data.activeTokenHash is string && data.activeTokenHash.matches('^[a-f0-9]{64}$'))) &&
+        (!('tokenCodePreview' in data) || (data.tokenCodePreview is string && data.tokenCodePreview.size() <= 40)) &&
+        (!('tokenExpiresAtIso' in data) || (data.tokenExpiresAtIso is string && data.tokenExpiresAtIso.size() <= 40)) &&
+        (!('redeemedAt' in data) || data.redeemedAt is timestamp) &&
+        (!('redeemedByUid' in data) || isValidId(data.redeemedByUid)) &&
+        (!('fallbackNote' in data) || (data.fallbackNote is string && data.fallbackNote.size() <= 200)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMealToken(data, hid, tokenHash) {
+      return tokenHash.matches('^[a-f0-9]{64}$') &&
+        data.keys().hasAll(['hostelId', 'orderId', 'studentUid', 'localDate', 'slot', 'entitlementSource', 'expiresAtIso', 'state', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'orderId', 'studentUid', 'localDate', 'slot', 'entitlementSource', 'expiresAtIso', 'state', 'consumedAt', 'consumedByUid', 'revokedAt', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.orderId) &&
+        isValidId(data.studentUid) &&
+        data.localDate is string && data.localDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.slot in ['breakfast', 'lunch', 'dinner'] &&
+        data.entitlementSource in ['subscription', 'daily_paid'] &&
+        data.expiresAtIso is string && data.expiresAtIso.size() >= 10 && data.expiresAtIso.size() <= 40 &&
+        data.state in ['issued', 'redeemed', 'revoked', 'expired'] &&
+        (!('consumedAt' in data) || data.consumedAt is timestamp) &&
+        (!('consumedByUid' in data) || isValidId(data.consumedByUid)) &&
+        (!('revokedAt' in data) || data.revokedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHostelRequest(data, hid) {
+      return data.keys().hasAll(['hostelId', 'studentUid', 'studentDisplayName', 'type', 'title', 'details', 'confidential', 'status', 'version', 'escalated', 'slaAckDueAtIso', 'slaResolveDueAtIso', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'studentUid', 'studentDisplayName', 'roomId', 'roomNumber', 'type', 'title', 'details', 'confidential', 'accusedStaffUid', 'assignedToUid', 'assignedToName', 'startDate', 'endDate', 'overnight', 'visitorName', 'cleaningSlot', 'status', 'version', 'decisionReason', 'escalated', 'slaAckDueAtIso', 'slaResolveDueAtIso', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.studentUid) &&
+        data.studentDisplayName is string && data.studentDisplayName.size() >= 1 && data.studentDisplayName.size() <= 100 &&
+        (!('roomId' in data) || isValidId(data.roomId)) &&
+        (!('roomNumber' in data) || (data.roomNumber is string && data.roomNumber.size() >= 1 && data.roomNumber.size() <= 32)) &&
+        data.type in ['leave', 'guest', 'complaint', 'staff_complaint', 'suggestion', 'cleaning', 'query'] &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+        data.details is string && data.details.size() >= 3 && data.details.size() <= 1000 &&
+        data.confidential is bool &&
+        (data.type != 'staff_complaint' || data.confidential == true) &&
+        (!('accusedStaffUid' in data) || isValidId(data.accusedStaffUid)) &&
+        (!('assignedToUid' in data) || (isValidId(data.assignedToUid) && data.confidential == false)) &&
+        (!('assignedToName' in data) || (data.assignedToName is string && data.assignedToName.size() <= 100)) &&
+        (!('startDate' in data) || (data.startDate is string && data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))) &&
+        (!('endDate' in data) || (data.endDate is string && data.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))) &&
+        (!('overnight' in data) || data.overnight is bool) &&
+        (!('visitorName' in data) || (data.visitorName is string && data.visitorName.size() <= 100)) &&
+        (!('cleaningSlot' in data) || (data.cleaningSlot is string && data.cleaningSlot.size() <= 40)) &&
+        data.status in ['submitted', 'in_review', 'assigned', 'approved', 'rejected', 'resolved', 'closed', 'cancelled'] &&
+        data.version is int && data.version >= 1 &&
+        (!('decisionReason' in data) || (data.decisionReason is string && data.decisionReason.size() <= 240)) &&
+        data.escalated is bool &&
+        data.slaAckDueAtIso is string && data.slaAckDueAtIso.size() >= 10 && data.slaAckDueAtIso.size() <= 40 &&
+        data.slaResolveDueAtIso is string && data.slaResolveDueAtIso.size() >= 10 && data.slaResolveDueAtIso.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRequestPrivate(data, hid, requestId) {
+      return data.keys().hasAll(['hostelId', 'requestId', 'studentUid', 'confidentialDetails', 'createdAt']) &&
+        data.keys().hasOnly(['hostelId', 'requestId', 'studentUid', 'accusedStaffUid', 'accusedStaffLabel', 'confidentialDetails', 'createdAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.requestId) && data.requestId == requestId &&
+        isValidId(data.studentUid) &&
+        (!('accusedStaffUid' in data) || isValidId(data.accusedStaffUid)) &&
+        (!('accusedStaffLabel' in data) || (data.accusedStaffLabel is string && data.accusedStaffLabel.size() <= 100)) &&
+        data.confidentialDetails is string && data.confidentialDetails.size() >= 3 && data.confidentialDetails.size() <= 1200 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidRequestEvent(data, hid, requestId) {
+      return data.keys().hasAll(['hostelId', 'requestId', 'actorUid', 'actorName', 'kind', 'message', 'createdAt']) &&
+        data.keys().hasOnly(['hostelId', 'requestId', 'actorUid', 'actorName', 'kind', 'fromStatus', 'toStatus', 'message', 'createdAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.requestId) && data.requestId == requestId &&
+        isValidId(data.actorUid) &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100 &&
+        data.kind in ['transition', 'reply', 'escalation'] &&
+        (!('fromStatus' in data) || (data.fromStatus is string && data.fromStatus.size() <= 32)) &&
+        (!('toStatus' in data) || (data.toStatus is string && data.toStatus.size() <= 32)) &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 400 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidHostelRule(data, hid) {
+      return data.keys().hasAll(['hostelId', 'version', 'title', 'content', 'effectiveDate', 'state', 'publishedByUid', 'createdAt']) &&
+        data.keys().hasOnly(['hostelId', 'version', 'title', 'content', 'effectiveDate', 'state', 'publishedByUid', 'createdAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.version is int && data.version >= 1 &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+        data.content is string && data.content.size() >= 5 && data.content.size() <= 2000 &&
+        data.effectiveDate is string && data.effectiveDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.state == 'published' &&
+        isValidId(data.publishedByUid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidRuleAck(data, hid, ackId) {
+      return data.keys().hasAll(['hostelId', 'uid', 'studentDisplayName', 'versionId', 'ruleVersion', 'acknowledgedAt']) &&
+        data.keys().hasOnly(['hostelId', 'uid', 'studentDisplayName', 'versionId', 'ruleVersion', 'acknowledgedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.uid) &&
+        isValidId(data.versionId) &&
+        ackId == data.uid + '_' + data.versionId &&
+        data.studentDisplayName is string && data.studentDisplayName.size() >= 1 && data.studentDisplayName.size() <= 100 &&
+        data.ruleVersion is int && data.ruleVersion >= 1 &&
+        data.acknowledgedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data, hid) {
+      return data.keys().hasAll(['hostelId', 'title', 'body', 'audience', 'effectiveDate', 'expiresDate', 'publishedByUid', 'createdAt']) &&
+        data.keys().hasOnly(['hostelId', 'title', 'body', 'audience', 'targetRoomId', 'targetRoomNumber', 'effectiveDate', 'expiresDate', 'publishedByUid', 'createdAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+        data.body is string && data.body.size() >= 3 && data.body.size() <= 1000 &&
+        data.audience in ['all', 'room', 'staff'] &&
+        (!('targetRoomId' in data) || isValidId(data.targetRoomId)) &&
+        (!('targetRoomNumber' in data) || (data.targetRoomNumber is string && data.targetRoomNumber.size() <= 32)) &&
+        data.effectiveDate is string && data.effectiveDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.expiresDate is string && data.expiresDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        isValidId(data.publishedByUid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNotificationItem(data, hid, uid) {
+      return data.keys().hasAll(['hostelId', 'uid', 'type', 'title', 'resourceRef', 'read', 'createdAt']) &&
+        data.keys().hasOnly(['hostelId', 'uid', 'type', 'title', 'resourceRef', 'read', 'readAt', 'createdAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.uid) && data.uid == uid &&
+        data.type in ['REQUEST_UPDATE', 'ANNOUNCEMENT', 'RULES_PUBLISHED'] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.resourceRef is string && data.resourceRef.size() >= 1 && data.resourceRef.size() <= 160 &&
+        data.read is bool &&
+        (!('readAt' in data) || data.readAt is timestamp) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidRoomRequestIndicators(data, hid) {
+      return data.keys().hasAll(['hostelId', 'rooms', 'totalOpen', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'rooms', 'totalOpen', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.rooms is map &&
+        data.totalOpen is int && data.totalOpen >= 0 &&
         data.updatedAt is timestamp;
     }
 
@@ -750,24 +1189,654 @@ service cloud.firestore {
       }
 
       match /summaries/{summaryId} {
-        allow get: if isSignedIn() && isValidId(hid) && isValidId(summaryId) &&
-          summaryId == 'occupancy' &&
-          (isHostelReviewer(hid) || isActiveMember(hid) || isPlatformAdmin());
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(summaryId) && (
+          (summaryId == 'occupancy' && (isHostelReviewer(hid) || isActiveMember(hid) || isPlatformAdmin())) ||
+          (summaryId == 'billing' && (isHostelFinance(hid) || isPlatformAdmin())) ||
+          (summaryId == 'roomRequestIndicators' && (isHostelReviewer(hid) || isPlatformAdmin()))
+        );
         allow list: if false;
-        allow create: if isSignedIn() && isValidId(hid) && isValidId(summaryId) &&
-          summaryId == 'occupancy' &&
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(summaryId) && isHostelActive(hid) && (
+          (summaryId == 'occupancy' &&
+            isValidOccupancySummary(incoming(), hid) &&
+            incoming().updatedAt == request.time &&
+            (isHostelReviewer(hid) || isPlatformAdmin())) ||
+          (summaryId == 'billing' &&
+            isValidBillingSummary(incoming(), hid) &&
+            incoming().updatedAt == request.time &&
+            (isHostelFinance(hid) || isPlatformAdmin())) ||
+          (summaryId == 'roomRequestIndicators' &&
+            isValidRoomRequestIndicators(incoming(), hid) &&
+            incoming().updatedAt == request.time &&
+            (isHostelReviewer(hid) || isPlatformAdmin()))
+        );
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(summaryId) && isHostelActive(hid) && (
+          (summaryId == 'occupancy' &&
+            isValidOccupancySummary(incoming(), hid) &&
+            incoming().hostelId == existing().hostelId &&
+            incoming().updatedAt == request.time &&
+            (isHostelReviewer(hid) || isPlatformAdmin()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalRooms', 'totalBeds', 'availableBeds', 'occupiedBeds', 'unavailableBeds', 'activeStudents', 'updatedAt'])) ||
+          (summaryId == 'billing' &&
+            isValidBillingSummary(incoming(), hid) &&
+            incoming().hostelId == existing().hostelId &&
+            incoming().updatedAt == request.time &&
+            (isHostelFinance(hid) || isPlatformAdmin()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['nextReceiptNumber', 'totalInvoicedMinor', 'totalCollectedMinor', 'totalDepositHeldMinor', 'updatedAt'])) ||
+          (summaryId == 'roomRequestIndicators' &&
+            isValidRoomRequestIndicators(incoming(), hid) &&
+            incoming().hostelId == existing().hostelId &&
+            incoming().updatedAt == request.time &&
+            (isHostelReviewer(hid) || isPlatformAdmin()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['rooms', 'totalOpen', 'updatedAt']))
+        );
+        allow delete: if false;
+      }
+
+      match /billingPolicies/{policyId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(policyId) &&
+          (isHostelFinance(hid) || isActiveMember(hid) || isPlatformAdmin());
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isActiveMember(hid) || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(policyId) &&
           isHostelActive(hid) &&
-          isValidOccupancySummary(incoming(), hid) &&
+          isValidBillingPolicy(incoming(), hid) &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
           (isHostelReviewer(hid) || isPlatformAdmin());
-        allow update: if isSignedIn() && isValidId(hid) && isValidId(summaryId) &&
-          summaryId == 'occupancy' &&
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(policyId) &&
           isHostelActive(hid) &&
-          isValidOccupancySummary(incoming(), hid) &&
+          isValidBillingPolicy(incoming(), hid) &&
           incoming().hostelId == existing().hostelId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().actorUid == request.auth.uid &&
           incoming().updatedAt == request.time &&
-          (isHostelReviewer(hid) || isPlatformAdmin()) &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['totalRooms', 'totalBeds', 'availableBeds', 'occupiedBeds', 'unavailableBeds', 'activeStudents', 'updatedAt']);
+          (isHostelReviewer(hid) || isPlatformAdmin());
+        allow delete: if false;
+      }
+
+      match /invoices/{invoiceId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(invoiceId) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(invoiceId) &&
+          isHostelActive(hid) &&
+          isValidInvoice(incoming(), hid) &&
+          incoming().paidMinor == 0 &&
+          incoming().state == 'open' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time && (
+            ((isHostelFinance(hid) || isPlatformAdmin()) &&
+              (invoiceId == 'rent_' + incoming().studentUid + '_' + incoming().period ||
+               invoiceId == 'meal_' + incoming().studentUid + '_' + incoming().period + '_breakfast' ||
+               invoiceId == 'meal_' + incoming().studentUid + '_' + incoming().period + '_lunch' ||
+               invoiceId == 'meal_' + incoming().studentUid + '_' + incoming().period + '_dinner') &&
+              exists(/databases/$(database)/documents/hostels/$(hid)/registrations/$(incoming().studentUid)) &&
+              get(/databases/$(database)/documents/hostels/$(hid)/registrations/$(incoming().studentUid)).data.state == 'verified') ||
+            (isActiveMember(hid) &&
+              incoming().studentUid == request.auth.uid &&
+              incoming().rentMinor == 0 &&
+              incoming().fineMinor == 0 &&
+              incoming().waivedMinor == 0 &&
+              ('messMinor' in incoming()) &&
+              incoming().messMinor > 0 &&
+              (invoiceId == 'meal_' + incoming().studentUid + '_' + incoming().period + '_breakfast' ||
+               invoiceId == 'meal_' + incoming().studentUid + '_' + incoming().period + '_lunch' ||
+               invoiceId == 'meal_' + incoming().studentUid + '_' + incoming().period + '_dinner') &&
+              existsAfter(/databases/$(database)/documents/hostels/$(hid)/mealOrders/$(invoiceId)))
+          );
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(invoiceId) &&
+          isHostelActive(hid) &&
+          isValidInvoice(incoming(), hid) &&
+          existing().state != 'void' &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().studentUid == existing().studentUid &&
+          incoming().period == existing().period &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            (isHostelFinance(hid) && incoming().state != 'void' &&
+              incoming().waivedMinor == existing().waivedMinor &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['paidMinor', 'fineMinor', 'totalMinor', 'lines', 'state', 'updatedAt'])) ||
+            ((isHostelReviewer(hid) || isPlatformAdmin()) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['waivedMinor', 'fineMinor', 'totalMinor', 'paidMinor', 'lines', 'state', 'voidReason', 'updatedAt']) &&
+              (incoming().state != 'void' || existing().paidMinor == 0))
+          );
+        allow delete: if false;
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(paymentId) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(paymentId) &&
+          isHostelActive(hid) &&
+          isValidPayment(incoming(), hid) &&
+          incoming().submittedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/hostels/$(hid)/invoices/$(incoming().invoiceId)) &&
+          get(/databases/$(database)/documents/hostels/$(hid)/invoices/$(incoming().invoiceId)).data.studentUid == incoming().studentUid &&
+          get(/databases/$(database)/documents/hostels/$(hid)/invoices/$(incoming().invoiceId)).data.state != 'void' &&
+          existsAfter(/databases/$(database)/documents/hostels/$(hid)/paymentRefs/$(incoming().referenceKey)) && (
+            (isActiveMember(hid) && incoming().studentUid == request.auth.uid && incoming().state == 'submitted' &&
+              !('verifiedByUid' in incoming()) && !('receiptId' in incoming())) ||
+            ((isHostelFinance(hid) || isPlatformAdmin()) && incoming().state in ['submitted', 'verified'] &&
+              (incoming().state == 'submitted' || (
+                incoming().verifiedByUid == request.auth.uid &&
+                incoming().verifiedAt == request.time &&
+                ('receiptId' in incoming()) &&
+                existsAfter(/databases/$(database)/documents/hostels/$(hid)/receipts/$(incoming().receiptId))
+              )))
+          );
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(paymentId) &&
+          isHostelActive(hid) &&
+          isValidPayment(incoming(), hid) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().invoiceId == existing().invoiceId &&
+          incoming().studentUid == existing().studentUid &&
+          incoming().amountMinor == existing().amountMinor &&
+          incoming().referenceKey == existing().referenceKey &&
+          incoming().submittedByUid == existing().submittedByUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (isHostelFinance(hid) || isPlatformAdmin()) && (
+            (existing().state in ['submitted', 'under_review'] &&
+              incoming().state == 'verified' &&
+              incoming().verifiedByUid == request.auth.uid &&
+              incoming().verifiedAt == request.time &&
+              ('receiptId' in incoming()) &&
+              ('receiptSerial' in incoming()) &&
+              existsAfter(/databases/$(database)/documents/hostels/$(hid)/receipts/$(incoming().receiptId)) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['state', 'verifiedByUid', 'verifiedAt', 'receiptId', 'receiptSerial', 'updatedAt'])) ||
+            (existing().state in ['submitted', 'under_review'] &&
+              incoming().state == 'rejected' &&
+              incoming().verifiedByUid == request.auth.uid &&
+              incoming().verifiedAt == request.time &&
+              ('rejectionReason' in incoming()) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['state', 'verifiedByUid', 'verifiedAt', 'rejectionReason', 'updatedAt'])) ||
+            (existing().state == 'verified' &&
+              incoming().state == 'reversed' &&
+              incoming().reversedByUid == request.auth.uid &&
+              incoming().reversedAt == request.time &&
+              ('reversalReason' in incoming()) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['state', 'reversedByUid', 'reversedAt', 'reversalReason', 'updatedAt']))
+          );
+        allow delete: if false;
+      }
+
+      match /paymentRefs/{referenceKey} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(referenceKey) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(referenceKey) &&
+          isHostelActive(hid) &&
+          isValidPaymentRef(incoming(), hid, referenceKey) &&
+          incoming().createdAt == request.time &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && incoming().studentUid == request.auth.uid)) &&
+          existsAfter(/databases/$(database)/documents/hostels/$(hid)/payments/$(incoming().paymentId));
+        allow update, delete: if false;
+      }
+
+      match /paymentAllocations/{allocationId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(allocationId) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(allocationId) &&
+          isHostelActive(hid) &&
+          isValidPaymentAllocation(incoming(), hid) &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow update, delete: if false;
+      }
+
+      match /receipts/{receiptId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(receiptId) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(receiptId) &&
+          isHostelActive(hid) &&
+          isValidReceipt(incoming(), hid) &&
+          incoming().issuedByUid == request.auth.uid &&
+          incoming().issuedAt == request.time &&
+          incoming().createdAt == request.time &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(receiptId) &&
+          isHostelActive(hid) &&
+          isValidReceipt(incoming(), hid) &&
+          existing().documentState == 'issued' &&
+          incoming().documentState == 'superseded' &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().paymentId == existing().paymentId &&
+          incoming().serial == existing().serial &&
+          incoming().amountMinor == existing().amountMinor &&
+          (isHostelFinance(hid) || isPlatformAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['documentState']);
+        allow delete: if false;
+      }
+
+      match /deposits/{uid} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(uid) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && request.auth.uid == uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(uid) &&
+          isHostelActive(hid) &&
+          isValidDepositAccount(incoming(), hid, uid) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(uid) &&
+          isHostelActive(hid) &&
+          isValidDepositAccount(incoming(), hid, uid) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            isHostelFinance(hid) || isPlatformAdmin() ||
+            (isActiveMember(hid) && request.auth.uid == uid &&
+              existing().deductedMinor > 0 &&
+              incoming().state == 'disputed' &&
+              ('disputeNote' in incoming()) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['state', 'disputeNote', 'updatedAt']))
+          );
+        allow delete: if false;
+      }
+
+      match /depositEvents/{eventId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(eventId) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(eventId) &&
+          isHostelActive(hid) &&
+          isValidDepositEvent(incoming(), hid) &&
+          incoming().approvedByUid == request.auth.uid &&
+          incoming().createdAt == request.time && (
+            isHostelFinance(hid) || isPlatformAdmin() ||
+            (isActiveMember(hid) && incoming().studentUid == request.auth.uid && incoming().kind == 'dispute' && incoming().amountMinor == 0)
+          );
+        allow update, delete: if false;
+      }
+
+      match /ledger/{entryId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(entryId) &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(entryId) &&
+          isHostelActive(hid) &&
+          isValidLedgerEntry(incoming(), hid) &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow update, delete: if false;
+      }
+
+      match /outbox/{eventId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(eventId) &&
+          (isHostelFinance(hid) || isHostelReviewer(hid) || isPlatformAdmin());
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isHostelReviewer(hid) || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(eventId) &&
+          isHostelActive(hid) &&
+          isValidOutboxEvent(incoming(), hid) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isHostelFinance(hid) || isHostelReviewer(hid) || isPlatformAdmin());
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(eventId) &&
+          isHostelActive(hid) &&
+          isValidOutboxEvent(incoming(), hid) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (isHostelFinance(hid) || isHostelReviewer(hid) || isPlatformAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['state', 'attempts', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /messPlans/{planId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(planId) &&
+          (isHostelMessStaff(hid) || isHostelFinance(hid) || isActiveMember(hid) || isPlatformAdmin());
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelMessStaff(hid) || isHostelFinance(hid) || isActiveMember(hid) || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(planId) &&
+          isHostelActive(hid) &&
+          isValidMessPlan(incoming(), hid) &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isHostelReviewer(hid) || isPlatformAdmin());
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(planId) &&
+          isHostelActive(hid) &&
+          isValidMessPlan(incoming(), hid) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          (isHostelReviewer(hid) || isPlatformAdmin());
+        allow delete: if false;
+      }
+
+      match /messSubscriptions/{subId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(subId) &&
+          (isHostelMessStaff(hid) || isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelMessStaff(hid) || isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(subId) &&
+          isHostelActive(hid) &&
+          isValidMessSubscription(incoming(), hid, subId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/hostels/$(hid)/messPlans/$(incoming().planId)) &&
+          get(/databases/$(database)/documents/hostels/$(hid)/messPlans/$(incoming().planId)).data.type == 'monthly' &&
+          get(/databases/$(database)/documents/hostels/$(hid)/messPlans/$(incoming().planId)).data.active == true && (
+            (isActiveMember(hid) && incoming().studentUid == request.auth.uid && incoming().state == 'pending_approval' && !('approvedByUid' in incoming())) ||
+            ((isHostelReviewer(hid) || isPlatformAdmin()) && incoming().state in ['pending_approval', 'active'])
+          );
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(subId) &&
+          isHostelActive(hid) &&
+          isValidMessSubscription(incoming(), hid, subId) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().studentUid == existing().studentUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            (isHostelReviewer(hid) || isPlatformAdmin()) ||
+            (isActiveMember(hid) && existing().studentUid == request.auth.uid &&
+              incoming().rateSnapshotMinor == existing().rateSnapshotMinor &&
+              incoming().planId == existing().planId &&
+              incoming().state in ['pending_approval', 'paused', 'cancelled'] &&
+              !(existing().state == 'cancelled' && incoming().state == 'active'))
+          );
+        allow delete: if false;
+      }
+
+      match /mealOrders/{orderId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(orderId) &&
+          (isHostelMessStaff(hid) || isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelMessStaff(hid) || isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(orderId) &&
+          isHostelActive(hid) &&
+          isValidMealOrder(incoming(), hid, orderId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time && (
+            (isHostelMessStaff(hid) || isPlatformAdmin()) ||
+            (isActiveMember(hid) && incoming().studentUid == request.auth.uid && (
+              (incoming().entitlementSource == 'subscription' &&
+                incoming().amountMinor == 0 &&
+                incoming().paymentVerified == true &&
+                incoming().state == 'ready' &&
+                exists(/databases/$(database)/documents/hostels/$(hid)/messSubscriptions/$(incoming().subscriptionId)) &&
+                get(/databases/$(database)/documents/hostels/$(hid)/messSubscriptions/$(incoming().subscriptionId)).data.studentUid == request.auth.uid &&
+                get(/databases/$(database)/documents/hostels/$(hid)/messSubscriptions/$(incoming().subscriptionId)).data.state == 'active' &&
+                incoming().slot in get(/databases/$(database)/documents/hostels/$(hid)/messSubscriptions/$(incoming().subscriptionId)).data.includedSlots) ||
+              (incoming().entitlementSource == 'daily_paid' &&
+                incoming().amountMinor > 0 &&
+                incoming().paymentVerified == false &&
+                incoming().state == 'awaiting_payment' &&
+                ('invoiceId' in incoming()) &&
+                incoming().invoiceId == orderId)
+            ))
+          );
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(orderId) &&
+          isHostelActive(hid) &&
+          isValidMealOrder(incoming(), hid, orderId) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().studentUid == existing().studentUid &&
+          incoming().localDate == existing().localDate &&
+          incoming().slot == existing().slot &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            (isHostelFinance(hid) &&
+              existing().state == 'awaiting_payment' &&
+              incoming().state == 'ready' &&
+              incoming().paymentVerified == true &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['paymentVerified', 'state', 'updatedAt'])) ||
+            ((isHostelMessStaff(hid) || isPlatformAdmin()) &&
+              existing().state == 'ready' &&
+              existing().paymentVerified == true &&
+              incoming().state == 'redeemed' &&
+              incoming().redeemedByUid == request.auth.uid &&
+              incoming().redeemedAt == request.time &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['state', 'redeemedAt', 'redeemedByUid', 'fallbackNote', 'updatedAt'])) ||
+            ((isHostelMessStaff(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid)) &&
+              existing().state in ['awaiting_payment', 'ready'] &&
+              incoming().state == 'cancelled' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['state', 'updatedAt'])) ||
+            ((isHostelMessStaff(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid)) &&
+              existing().state == 'ready' &&
+              existing().paymentVerified == true &&
+              ('activeTokenHash' in incoming()) &&
+              existsAfter(/databases/$(database)/documents/hostels/$(hid)/mealTokens/$(incoming().activeTokenHash)) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['activeTokenHash', 'tokenCodePreview', 'tokenExpiresAtIso', 'updatedAt'])) ||
+            ((isHostelMessStaff(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid)) &&
+              existing().state == 'cancelled' &&
+              incoming().state in ['awaiting_payment', 'ready'] &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['entitlementSource', 'subscriptionId', 'planId', 'amountMinor', 'invoiceId', 'paymentVerified', 'state', 'updatedAt']))
+          );
+        allow delete: if false;
+      }
+
+      match /mealTokens/{tokenHash} {
+        allow get: if isSignedIn() && isValidId(hid) &&
+          (isHostelMessStaff(hid) || isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelMessStaff(hid) || isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) &&
+          isHostelActive(hid) &&
+          isValidMealToken(incoming(), hid, tokenHash) &&
+          incoming().state == 'issued' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/hostels/$(hid)/mealOrders/$(incoming().orderId)) &&
+          get(/databases/$(database)/documents/hostels/$(hid)/mealOrders/$(incoming().orderId)).data.studentUid == incoming().studentUid &&
+          get(/databases/$(database)/documents/hostels/$(hid)/mealOrders/$(incoming().orderId)).data.paymentVerified == true &&
+          get(/databases/$(database)/documents/hostels/$(hid)/mealOrders/$(incoming().orderId)).data.state == 'ready' && (
+            isHostelMessStaff(hid) || isPlatformAdmin() ||
+            (isActiveMember(hid) && incoming().studentUid == request.auth.uid)
+          );
+        allow update: if isSignedIn() && isValidId(hid) &&
+          isHostelActive(hid) &&
+          isValidMealToken(incoming(), hid, tokenHash) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().orderId == existing().orderId &&
+          incoming().studentUid == existing().studentUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            ((isHostelMessStaff(hid) || isPlatformAdmin()) &&
+              existing().state == 'issued' &&
+              incoming().state == 'redeemed' &&
+              incoming().consumedByUid == request.auth.uid &&
+              incoming().consumedAt == request.time &&
+              getAfter(/databases/$(database)/documents/hostels/$(hid)/mealOrders/$(existing().orderId)).data.state == 'redeemed' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['state', 'consumedAt', 'consumedByUid', 'updatedAt'])) ||
+            ((isHostelMessStaff(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().studentUid == request.auth.uid)) &&
+              existing().state == 'issued' &&
+              incoming().state == 'revoked' &&
+              incoming().revokedAt == request.time &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['state', 'revokedAt', 'updatedAt']))
+          );
+        allow delete: if false;
+      }
+
+      match /requests/{requestId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(requestId) && (
+          isHostelOwner(hid) ||
+          isPlatformAdmin() ||
+          (isHostelReviewer(hid) && (!('accusedStaffUid' in existing()) || existing().accusedStaffUid != request.auth.uid)) ||
+          (isActiveMember(hid) && existing().studentUid == request.auth.uid) ||
+          (isActiveMember(hid) && existing().confidential == false && ('assignedToUid' in existing()) && existing().assignedToUid == request.auth.uid)
+        );
+        allow list: if isSignedIn() && isValidId(hid) && (
+          isHostelOwner(hid) ||
+          isPlatformAdmin() ||
+          isHostelReviewer(hid) ||
+          (isActiveMember(hid) && existing().studentUid == request.auth.uid) ||
+          (isActiveMember(hid) && existing().confidential == false && existing().assignedToUid == request.auth.uid)
+        );
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(requestId) &&
+          isHostelActive(hid) &&
+          isActiveMember(hid) &&
+          isValidHostelRequest(incoming(), hid) &&
+          incoming().studentUid == request.auth.uid &&
+          incoming().status == 'submitted' &&
+          incoming().version == 1 &&
+          incoming().escalated == false &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(requestId) &&
+          isHostelActive(hid) &&
+          isValidHostelRequest(incoming(), hid) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().studentUid == existing().studentUid &&
+          incoming().type == existing().type &&
+          incoming().confidential == existing().confidential &&
+          incoming().version == existing().version + 1 &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            (isActiveMember(hid) && existing().studentUid == request.auth.uid && (
+              (existing().status in ['submitted', 'in_review'] && incoming().status == 'cancelled' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'version', 'decisionReason', 'updatedAt'])) ||
+              (existing().type in ['complaint', 'staff_complaint', 'suggestion', 'cleaning', 'query'] &&
+                existing().status in ['resolved', 'closed'] && incoming().status == 'in_review' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'version', 'escalated', 'updatedAt']))
+            )) ||
+            (isActiveMember(hid) && existing().confidential == false &&
+              ('assignedToUid' in existing()) && existing().assignedToUid == request.auth.uid &&
+              existing().status == 'assigned' && incoming().status == 'resolved' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'version', 'decisionReason', 'updatedAt'])) ||
+            ((isHostelOwner(hid) || isPlatformAdmin() || (isHostelReviewer(hid) && (!('accusedStaffUid' in existing()) || existing().accusedStaffUid != request.auth.uid))) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'version', 'assignedToUid', 'assignedToName', 'decisionReason', 'escalated', 'updatedAt']))
+          );
+        allow delete: if false;
+
+        match /events/{eventId} {
+          allow get: if isSignedIn() && isValidId(hid) && isValidId(requestId) && isValidId(eventId) && (
+            isHostelOwner(hid) ||
+            isHostelReviewer(hid) ||
+            isPlatformAdmin() ||
+            (isActiveMember(hid) && get(/databases/$(database)/documents/hostels/$(hid)/requests/$(requestId)).data.studentUid == request.auth.uid) ||
+            (isActiveMember(hid) &&
+              get(/databases/$(database)/documents/hostels/$(hid)/requests/$(requestId)).data.confidential == false &&
+              get(/databases/$(database)/documents/hostels/$(hid)/requests/$(requestId)).data.assignedToUid == request.auth.uid)
+          );
+          allow list: if isSignedIn() && isValidId(hid) && isValidId(requestId) && (
+            isHostelOwner(hid) ||
+            isHostelReviewer(hid) ||
+            isPlatformAdmin() ||
+            (isActiveMember(hid) && get(/databases/$(database)/documents/hostels/$(hid)/requests/$(requestId)).data.studentUid == request.auth.uid) ||
+            (isActiveMember(hid) &&
+              get(/databases/$(database)/documents/hostels/$(hid)/requests/$(requestId)).data.confidential == false &&
+              get(/databases/$(database)/documents/hostels/$(hid)/requests/$(requestId)).data.assignedToUid == request.auth.uid)
+          );
+          allow create: if isSignedIn() && isValidId(hid) && isValidId(requestId) && isValidId(eventId) &&
+            isHostelActive(hid) &&
+            isValidRequestEvent(incoming(), hid, requestId) &&
+            incoming().actorUid == request.auth.uid &&
+            incoming().createdAt == request.time && (
+              isHostelOwner(hid) ||
+              isHostelReviewer(hid) ||
+              isPlatformAdmin() ||
+              (isActiveMember(hid) && get(/databases/$(database)/documents/hostels/$(hid)/requests/$(requestId)).data.studentUid == request.auth.uid) ||
+              (isActiveMember(hid) &&
+                get(/databases/$(database)/documents/hostels/$(hid)/requests/$(requestId)).data.confidential == false &&
+                get(/databases/$(database)/documents/hostels/$(hid)/requests/$(requestId)).data.assignedToUid == request.auth.uid)
+            );
+          allow update, delete: if false;
+        }
+      }
+
+      match /requestPrivate/{requestId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(requestId) && (
+          isHostelOwner(hid) ||
+          isPlatformAdmin() ||
+          (isHostelReviewer(hid) && (!('accusedStaffUid' in existing()) || existing().accusedStaffUid != request.auth.uid)) ||
+          (isActiveMember(hid) && existing().studentUid == request.auth.uid)
+        );
+        allow list: if isSignedIn() && isValidId(hid) && (
+          isHostelOwner(hid) ||
+          isPlatformAdmin() ||
+          isHostelReviewer(hid) ||
+          (isActiveMember(hid) && existing().studentUid == request.auth.uid)
+        );
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(requestId) &&
+          isHostelActive(hid) &&
+          isActiveMember(hid) &&
+          isValidRequestPrivate(incoming(), hid, requestId) &&
+          incoming().studentUid == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /rules/{versionId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(versionId) &&
+          (isHostelReviewer(hid) || isActiveMember(hid) || isPlatformAdmin());
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelReviewer(hid) || isActiveMember(hid) || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(versionId) &&
+          isHostelActive(hid) &&
+          isValidHostelRule(incoming(), hid) &&
+          incoming().publishedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (isHostelReviewer(hid) || isPlatformAdmin());
+        allow update, delete: if false;
+      }
+
+      match /ruleAcks/{ackId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(ackId) &&
+          (isHostelReviewer(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().uid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelReviewer(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().uid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(ackId) &&
+          isHostelActive(hid) &&
+          isActiveMember(hid) &&
+          isValidRuleAck(incoming(), hid, ackId) &&
+          incoming().uid == request.auth.uid &&
+          incoming().acknowledgedAt == request.time &&
+          exists(/databases/$(database)/documents/hostels/$(hid)/rules/$(incoming().versionId));
+        allow update, delete: if false;
+      }
+
+      match /announcements/{announcementId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(announcementId) &&
+          (isHostelReviewer(hid) || isActiveMember(hid) || isPlatformAdmin());
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelReviewer(hid) || isActiveMember(hid) || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(announcementId) &&
+          isHostelActive(hid) &&
+          isValidAnnouncement(incoming(), hid) &&
+          incoming().publishedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (isHostelReviewer(hid) || isPlatformAdmin());
+        allow update, delete: if false;
+      }
+
+      match /notifications/{uid}/items/{itemId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(uid) && isValidId(itemId) &&
+          (request.auth.uid == uid || isPlatformAdmin());
+        allow list: if isSignedIn() && isValidId(hid) && isValidId(uid) &&
+          (request.auth.uid == uid || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(uid) && isValidId(itemId) &&
+          isHostelActive(hid) &&
+          isValidNotificationItem(incoming(), hid, uid) &&
+          incoming().read == false &&
+          incoming().createdAt == request.time && (
+            isHostelReviewer(hid) || isHostelMessStaff(hid) || isPlatformAdmin() ||
+            (isActiveMember(hid) && request.auth.uid == uid)
+          );
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(uid) && isValidId(itemId) &&
+          isHostelActive(hid) &&
+          isValidNotificationItem(incoming(), hid, uid) &&
+          request.auth.uid == uid &&
+          incoming().read == true &&
+          incoming().readAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read', 'readAt']);
         allow delete: if false;
       }
 
