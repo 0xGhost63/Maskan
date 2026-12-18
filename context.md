@@ -1,6 +1,6 @@
 # MASKAN — Living Project Context
 
-**Last updated:** 2026-12-18 | **Current phase:** 10 (Phases 1–10 implemented & statically verified; Conditional Release Hold pending live Firebase CLI rules deploy & Emulator/Pilot UAT) | **Status:** All 10 Phases Built & Verified (`31/31` tests, `0` vulns, chunk-optimized Vite build)
+**Last updated:** 2026-12-18 | **Current phase:** 10 (Phases 1–10 implemented, `firestore.rules` deployed live to `gen-lang-client-0536677432`, Emulator + Unit Suites Passing; Pilot Browser/Android UAT & Backup Restore Drill Remaining) | **Status:** All 10 Phases Built, Live Rules Deployed (`6/6` Emulator + `31/31` Unit Tests)
 
 This file is the persistent project handoff. Update it after every phase, meaningful decision, bug fix or migration. Keep it in the repository root, alongside Git history. Do not paste real student data, CNICs, secrets, OTPs, access tokens or production credentials here.
 
@@ -304,6 +304,7 @@ Start Phase 1. Inspect or create the repository skeleton. Confirm dev-only confi
   - `npm test` (`node --test tests/*.test.ts`) -> 31/31 tests passed (3 Phase 10 + 3 Phase 9 + 4 Phase 8 + 5 Phase 6 + 5 Phase 5 + 7 Phase 4 + 4 Phase 7)
   - `npm run build` (`vite build`) -> succeeded (1,667 modules, `index` 761.71 kB / 193.45 kB gzip + separated vendor chunks)
 - Remaining blockers / next step:
-  - Install/authenticate `firebase` CLI in operator environment and run `firebase deploy --only firestore:rules`.
-  - Run Firebase Emulator Suite rules tests (`docs/security_spec.md` Dirty Dozen) + automated browser walkthrough + Firestore backup/restore drill prior to production traffic.
+  - Installed `firebase-tools` (`^14.26.0`) and `@firebase/rules-unit-testing`, configured `firebase.json` (targeting named Firestore DB `ai-studio-maskan-8558fe0c-3fff-4008-a55f-70ef143469a7`) and `.firebaserc` (`gen-lang-client-0536677432`), and ran live Firestore Emulator rules suite (`npm run test:rules` -> **6/6 tests passing**).
+  - Operator authenticated (`maskanappofficial@gmail.com`) and deployed `firestore.rules` cleanly via `npx firebase deploy --only firestore:rules` -> **Release complete** on `gen-lang-client-0536677432`.
+  - Remaining pre-production items: interactive multi-role Web/Android UAT walkthrough, Vercel authorized domain setup (if deploying frontend to Vercel), and Firestore PITR backup/restore drill.
 

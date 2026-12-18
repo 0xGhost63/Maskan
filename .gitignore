@@ -4,3 +4,6 @@ dist/
 .env.local
 .env.*.local
 *.tsbuildinfo
+firestore-debug.log
+.firebase/
+.vercel/
