@@ -3,6 +3,7 @@ import {
   AlertCircle,
   BedDouble,
   Bike,
+  BrainCircuit,
   Building2,
   CheckCircle2,
   CreditCard,
@@ -29,6 +30,7 @@ import {
 import { formatPkrFromMinor } from '../utils/format';
 import { SafepayGatewayTarget } from '../utils/safepayClient';
 import { Hostel3DModel } from './Hostel3DModel';
+import { OperationalAnalyticsPanel } from './OperationalAnalyticsPanel';
 import { LiquidButton } from '@/components/ui/liquid-glass-button';
 
 export type OwnerTab =
@@ -39,7 +41,8 @@ export type OwnerTab =
   | 'billing'
   | 'mess'
   | 'requests'
-  | 'finance';
+  | 'finance'
+  | 'analytics';
 
 interface OwnerConsoleProps {
   hostel: Hostel;
@@ -229,6 +232,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
     { id: 'mess', label: 'Mess & Dining', icon: <Utensils className="h-4 w-4" /> },
     { id: 'requests', label: 'Requests', icon: <MessageSquareWarning className="h-4 w-4" /> },
     { id: 'finance', label: 'Ledger', icon: <Wallet className="h-4 w-4" /> },
+    { id: 'analytics', label: 'AI Analytics', icon: <BrainCircuit className="h-4 w-4" /> },
   ];
 
   const isSuspended = hostel.status === 'suspended';
@@ -1460,6 +1464,15 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {tab === 'analytics' && (
+        <OperationalAnalyticsPanel
+          hostel={hostel}
+          state={state}
+          onNotify={onNotify}
+          recordExpense={actions.recordExpense}
+        />
       )}
     </div>
   );

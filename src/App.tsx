@@ -5,6 +5,7 @@ import {
   BedDouble,
   BookOpen,
   Box,
+  BrainCircuit,
   Building2,
   ClipboardList,
   CreditCard,
@@ -563,6 +564,7 @@ export function App() {
       { id: 'mess', label: 'Mess & Dining', icon: Utensils },
       { id: 'requests', label: 'Requests', icon: ClipboardList },
       { id: 'finance', label: 'Ledger', icon: Wallet },
+      { id: 'analytics', label: 'AI Analytics', icon: BrainCircuit },
     ];
 
     const studentNavItems: { id: StudentTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
