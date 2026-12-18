@@ -147,7 +147,7 @@ export const Phase5MessConsole: React.FC<Phase5MessConsoleProps> = ({
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
           <Utensils className="h-6 w-6" />
         </div>
-        <h2 className="text-lg font-bold text-slate-900">Phase 5: Mess Management &amp; One-Use QR</h2>
+        <h2 className="text-lg font-bold text-slate-900">Mess Management &amp; One-Use QR</h2>
         <p className="text-sm text-slate-600">
           Sign in with your verified Google account to configure mess plans, subscribe monthly, order daily
           meals, issue short-lived hashed QR passes, and scan redemptions.
@@ -171,13 +171,13 @@ export const Phase5MessConsole: React.FC<Phase5MessConsoleProps> = ({
           No Hostel Selected Yet
         </div>
         <p className="text-sm text-amber-900/80">
-          Provision a hostel or redeem an invite in Phase 1 before managing Mess plans or QR meal orders.
+          Provision a hostel or redeem an invite in Hostel Setup before managing Mess plans or QR meal orders.
         </p>
         <button
           onClick={onGoToPhase1}
           className="rounded-lg bg-amber-800 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-900"
         >
-          Go to Phase 1 (Firebase Setup)
+          Go to Hostel Setup
         </button>
       </div>
     );
@@ -194,13 +194,13 @@ export const Phase5MessConsole: React.FC<Phase5MessConsoleProps> = ({
         <p className="text-sm text-amber-900/85">
           Your membership for <strong>{fb.activeHostel.name}</strong> is currently{' '}
           <span className="font-mono font-bold uppercase">{fb.ownMemberStatus || 'pending'}</span>. Wait for
-          Phase 2 verification before subscribing to mess or ordering daily meals.
+          identity verification before subscribing to mess or ordering daily meals.
         </p>
         <button
           onClick={onGoToPhase2}
           className="rounded-lg bg-amber-800 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-900"
         >
-          Go to Phase 2 (Identity &amp; Onboarding)
+          Go to Resident Onboarding
         </button>
       </div>
     );
@@ -223,7 +223,7 @@ export const Phase5MessConsole: React.FC<Phase5MessConsoleProps> = ({
             </div>
             <p className="mt-1 text-xs text-slate-500">
               Subscribe to a monthly mess plan or order daily meals. Covered meals incur no double charge;
-              daily meals unlock a one-use QR pass after Phase 4 payment verification.
+              daily meals unlock a one-use QR pass after payment verification.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -273,7 +273,7 @@ export const Phase5MessConsole: React.FC<Phase5MessConsoleProps> = ({
                     Slots: {ownSub.includedSlots.join(', ')} · Period: {ownSub.startDate} to {ownSub.endDate}
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    Active monthly subscriptions are billed once on your monthly Phase 4 rent+mess invoice.
+                    Active monthly subscriptions are billed once on your monthly rent &amp; mess invoice.
                   </div>
                 </div>
               ) : monthlyPlans.length === 0 ? (
@@ -425,12 +425,12 @@ export const Phase5MessConsole: React.FC<Phase5MessConsoleProps> = ({
 
                     {ord.state === 'awaiting_payment' && (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded bg-amber-50 p-2.5 text-amber-900">
-                        <span>Pay &amp; verify invoice in Phase 4 to unlock your QR token.</span>
+                        <span>Pay &amp; verify invoice in Billing to unlock your QR token.</span>
                         <button
                           onClick={onGoToPhase4}
                           className="rounded bg-amber-800 px-2.5 py-1 font-semibold text-white"
                         >
-                          Pay in Phase 4
+                          Pay in Billing
                         </button>
                       </div>
                     )}
@@ -491,14 +491,14 @@ export const Phase5MessConsole: React.FC<Phase5MessConsoleProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <span className="rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-bold uppercase text-emerald-800">
-              Phase 5 · Live Firestore
+              Mess &amp; Meal QR
             </span>
             <h2 className="text-base font-bold text-slate-900">
               {fb.activeHostel.name} — Mess Management &amp; One-Use QR
             </h2>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Configure monthly/daily mess plans, approve subscriptions (billed via Phase 4), scan atomic
+            Configure monthly/daily mess plans, approve subscriptions (billed with monthly rent), scan atomic
             hashed QR passes, and reconcile daily meal counts.
           </p>
         </div>

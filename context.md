@@ -1,6 +1,6 @@
 # MASKAN — Living Project Context
 
-**Last updated:** 2026-12-17 | **Current phase:** 6 (implemented locally; rules deploy pending Firebase CLI) | **Status:** Phases 1–6 implemented (Web React/Vite + TypeScript + Live Firestore)
+**Last updated:** 2026-12-18 | **Current phase:** 10 (Phases 1–10 implemented & statically verified; Conditional Release Hold pending live Firebase CLI rules deploy & Emulator/Pilot UAT) | **Status:** All 10 Phases Built & Verified (`31/31` tests, `0` vulns, chunk-optimized Vite build)
 
 This file is the persistent project handoff. Update it after every phase, meaningful decision, bug fix or migration. Keep it in the repository root, alongside Git history. Do not paste real student data, CNICs, secrets, OTPs, access tokens or production credentials here.
 
@@ -211,4 +211,99 @@ Start Phase 1. Inspect or create the repository skeleton. Confirm dev-only confi
 - Remaining blockers / next step:
   - Deploy `firestore.rules` (`firebase deploy --only firestore:rules`) to `gen-lang-client-0536677432` and run live smoke tests for Phases 4–6.
   - Next phase: Phase 7 — Staff management and finance dashboard (F09–F10 core).
+
+- 2026-12-17 — Phase 7 Staff Management, Finance Dashboard & F15 Extension (F09–F10 core, F15, Live Firestore): Updated `firebase-blueprint.json`, `docs/security_spec.md`, and `firestore.rules` (`staff`, restricted `staffPrivate`, deterministic `payroll/{staffId}_{period}`, `expenses` with reversal links, `financeReports`, `ledger` `payroll`/`expense` sources, and `platformAccessGrants` enforcing independent approver). Added `src/utils/financeMath.ts` (ledger-derived Accrual Operating Profit vs Cash Net Flow, deposit liability exclusion, register vs ledger reconciliation, and formula-injection-safe CSV export), `src/hooks/usePhase7Finance.ts`, `src/components/Phase7FinanceConsole.tsx` wired into `src/App.tsx`, and `tests/financeMath.test.ts`. Verified `npx eslint firestore.rules`, `npm run lint` (`tsc --noEmit`), `npm test` (21/21 passing), and `npm run build` (`vite build`).
+
+### Phase 7 — Staff management and finance dashboard (F09–F10 core, F15)
+
+- Status: IN PROGRESS (code, rules, and unit tests passing; awaiting `firestore.rules` deploy and live smoke test)
+- Date and author/model: 2026-12-17 (Gemini 4 Hydrogen)
+- PRD requirement IDs and acceptance gate: F09–F10 core, F15 (Phase 7)
+- Implementation summary and changed file paths:
+  - `docs/security_spec.md`, `firebase-blueprint.json`, `firestore.rules` (`staff`, `staffPrivate`, `payroll`, `expenses`, `financeReports`, `platformAccessGrants`)
+  - `src/utils/financeMath.ts` (Accrual vs Cash basis calculations, deposit exclusion, register discrepancy checks, CSV formula-injection neutralization)
+  - `src/hooks/usePhase7Finance.ts` (`createStaff`, `terminateStaff` with access revocation, `createPayrollRun`, `approvePayroll`, `recordSalaryPayout`, `recordExpense`, `reverseExpense`, `saveFinanceReportSnapshot`, `exportFinanceCsv`, `requestSupportGrant`, `approveOrRevokeGrant`)
+  - `src/components/Phase7FinanceConsole.tsx` & `src/App.tsx` (Owner/Accountant finance & payroll dashboard, linked staff own-payslip view, F15 platform support grants panel)
+  - `tests/financeMath.test.ts` (4 unit tests covering Architecture §8 accrual/cash/deposit reconciliation, deposit exclusion, register variance, and CSV formula injection protection)
+- Permission matrix (Phase 7):
+  - `owner` / `manager`: full `staff` + `staffPrivate` management, staff termination, payroll approval/rejection, all finance reports & CSV export.
+  - `accountant`: `payroll` draft creation & manual payout, `expenses` & reversals, `financeReports` & CSV export (denied `staffPrivate` identity/CNIC/bank details).
+  - linked `staff`: read-only own `staff` record and own `payroll` payslips (`staffUid == uid`); denied other employees' salaries and hostel ledger.
+  - `platformAdmin` / `platformStaff`: redacted tenant aggregates, `platformAudit`, and `platformAccessGrants` (requester cannot self-approve).
+- Commands actually run:
+  - `npx eslint firestore.rules` -> exited 0
+  - `npm run lint` (`tsc --noEmit`) -> exited 0
+  - `npm test` (`node --test tests/*.test.ts`) -> 21/21 tests passed (7 Phase 4 + 5 Phase 5 + 5 Phase 6 + 4 Phase 7)
+  - `npm run build` (`vite build`) -> succeeded (`dist/assets/index-BhToTYvn.js`)
+- Remaining blockers / next step:
+  - Deploy `firestore.rules` (`firebase deploy --only firestore:rules`) to `gen-lang-client-0536677432` and run live smoke tests across Phases 4–7 (MVP QA gate).
+  - Next phases: Phase 8 (Optional AI & Chat — F10/F11), Phase 9 (Optional 3D & Safety — F12/F13), Phase 10 (QA & Release — F14/F16).
+
+- 2026-12-17 — Shippable Frontend & `design.md` Integration: Applied `design.md` light/dark CSS tokens (`--background`, `--foreground`, `--card`, `--primary`, `--muted`, `--border`, `--sidebar`), Google Fonts (`Plus Jakarta Sans`, `Playfair Display` italic accent, `JetBrains Mono`), `24px` `.bg-arch-grid`, and View Transitions API circular reveal theme toggle in `index.html` and `src/index.css`. Built `src/components/LandingView.tsx` and `src/components/DashboardOverview.tsx`, refactored `src/App.tsx` into a role-aware sidebar + sticky topbar SaaS shell (with Interactive Demo Sandbox option), and removed developer-facing "Phase N" / "F0X" labels across `Phase1FirebaseConsole.tsx` through `Phase7FinanceConsole.tsx`. Verified `npx eslint firestore.rules`, `npm run lint`, `npm test` (21/21), `npm run build`, and started Vite dev server on `http://127.0.0.1:8000/`.
+
+- 2026-12-18 — Phase 8 AI Financial Assistant, Privacy-Preserving Hostel Chat & AI Telemetry (F10 advanced, F11, F15): Updated `docs/security_spec.md`, `firebase-blueprint.json`, and `firestore.rules` (`aiConfigs`, read-only report-grounded `aiInsights`, `platformAiPolicy`, redacted `platformAiTelemetry`, member-only `conversations` & `messages`, deterministic `blocks` enforced on DM creation & message send, and restricted `chatReports` moderation flow). Added `src/utils/aiChatMath.ts`, `src/hooks/usePhase8AiChat.ts`, `src/components/Phase8AiChatConsole.tsx`, and `tests/aiChatMath.test.ts` wired into `DashboardOverview.tsx` and `App.tsx`. Verified `npx eslint firestore.rules`, `npm run lint` (`tsc --noEmit`), `npm test` (25/25 passing), and `npm run build` (`vite build`).
+
+### Phase 8 — AI financial assistant and in-app chat (F10 advanced, F11, F15)
+
+- Status: IN PROGRESS (code, rules, and unit tests passing; awaiting `firestore.rules` deploy and live smoke test)
+- Date and author/model: 2026-12-18
+- PRD requirement IDs and acceptance gate: F10 advanced, F11, F15 (Phase 8)
+- Implementation summary and changed file paths:
+  - `docs/security_spec.md`, `firebase-blueprint.json`, `firestore.rules` (`aiConfigs`, `aiInsights`, `platformAiPolicy`, `platformAiTelemetry`, `conversations`, `messages`, `blocks`, `chatReports`)
+  - `src/utils/aiChatMath.ts` (PII & prompt-injection sanitizer, read-only AI payload builder, deterministic fallback report, numeric mismatch rejection validator, global kill-switch/budget guardrails, deterministic `dm_{min}_{max}` IDs, 10 msg/min rate limiter, message deduplication/ordering, block helper)
+  - `src/hooks/usePhase8AiChat.ts` (live Firestore transactions/listeners for AI advisor opt-in, grounded insights, redacted AI telemetry & kill switch, member-scoped chat listeners, blocking, and audited moderation)
+  - `src/components/Phase8AiChatConsole.tsx`, `src/components/DashboardOverview.tsx`, `src/App.tsx` (AI Advisor workspace, Platform AI Telemetry & Kill Switch panel, Hostel Chat 1:1/Group threads & Reported Message Moderation queue)
+  - `tests/aiChatMath.test.ts` (4 new test suites covering PII/injection sanitization, hallucinated metric rejection, fallback/budget/kill-switch guardrails, and chat block/dedup/rate-limit rules)
+- Commands actually run:
+  - `npx eslint firestore.rules` -> exited 0
+  - `npm run lint` (`tsc --noEmit`) -> exited 0
+  - `npm test` (`node --test tests/*.test.ts`) -> 25/25 tests passed (4 Phase 8 + 21 Phases 4–7)
+  - `npm run build` (`vite build`) -> succeeded (`dist/assets/index-DRFlGFfW.js`)
+- Remaining blockers / next step:
+  - Deploy updated `firestore.rules` to Firebase project before testing Phase 8 writes against live Firestore.
+  - Next phase: Phase 9 — Property Visualization (3D Hostel View & Room Alert Indicators) & Voluntary Safety Check-Ins (F12–F13).
+
+- 2026-12-18 — Phase 9 Property Visualization (3D Hostel View + Room Alert Indicators) & Voluntary Safety Check-Ins (F12–F13): Installed `three` + `@types/three`; updated `docs/security_spec.md`, `firebase-blueprint.json`, and `firestore.rules` (`properties` with `meshToRoomMap`, glTF/photo `uploadIntents`, `safetyWindows`, student-controlled `safetyConsents` with expiry, and deterministic `chk_{uid}_{localDate}_{windowId}` `checkIns` without continuous GPS tracking). Added `src/utils/propertySafetyMath.ts`, `src/hooks/usePhase9PropertySafety.ts`, isolated Three.js module `src/components/Hostel3DViewport.tsx` (with pulsing admin room alert beacons, click-to-inspect raycasting, and automatic/manual 2D fallback), `src/components/Phase9PropertySafetyConsole.tsx`, and `tests/propertySafetyMath.test.ts` wired into `DashboardOverview.tsx` and `App.tsx`. Verified `npx eslint firestore.rules`, `npm run lint` (`tsc --noEmit`), `npm test` (28/28 passing), and `npm run build` (`vite build`).
+
+### Phase 9 — Property visualization and optional safety check-ins (F12–F13)
+
+- Status: IN PROGRESS (code, rules, and unit tests passing; awaiting `firestore.rules` deploy and live smoke/QA gate)
+- Date and author/model: 2026-12-18
+- PRD requirement IDs and acceptance gate: F12–F13 (Phase 9)
+- Implementation summary and changed file paths:
+  - `package.json`, `docs/security_spec.md`, `firebase-blueprint.json`, `firestore.rules` (`properties`, `safetyWindows`, `safetyConsents`, `checkIns`, expanded `uploadIntents` MIME types for photos/glTF)
+  - `src/utils/propertySafetyMath.ts` (`validateMeshToRoomMap`, `sanitizeSceneRoomsPayload`, `detectWebGlSupport`, `buildDeterministicCheckInId`, `isSafetyConsentValid`, `hasApprovedLeaveForDate`, `evaluateCheckInWindowDecision`)
+  - `src/components/Hostel3DViewport.tsx` (isolated Three.js OrbitControls 3D hostel/floor/room scene, pulsing alert beacons in admin view, raycast click inspection, and automatic/manual 2D blueprint fallback)
+  - `src/hooks/usePhase9PropertySafety.ts`, `src/components/Phase9PropertySafetyConsole.tsx`, `src/components/DashboardOverview.tsx`, `src/App.tsx`
+  - `tests/propertySafetyMath.test.ts` (3 test suites covering mesh-to-room alignment/PII exclusion, role-scoped alert sanitization, consent expiry, approved-leave suppression, offline `unknown` state, and duplicate-reminder suppression)
+- Commands actually run:
+  - `npx eslint firestore.rules` -> exited 0
+  - `npm run lint` (`tsc --noEmit`) -> exited 0
+  - `npm test` (`node --test tests/*.test.ts`) -> 28/28 tests passed (3 Phase 9 + 4 Phase 8 + 21 Phases 4–7)
+  - `npm run build` (`vite build`) -> succeeded (`dist/assets/index-NAVCQqi8.js`)
+- Remaining blockers / next step:
+  - Deploy updated `firestore.rules` (`firebase deploy --only firestore:rules`) to Firebase project before testing live writes.
+  - Next phase: Phase 10 — End-to-End QA, Security Rules Verification & Release Gate (F14/F16).
+
+- 2026-12-18 — Phase 10 QA Audit, Cross-Phase Integration Suite, Build Optimization & Release Gate (`docs/release_readiness_phase10.md`): Added `tests/e2eRegressionAndSecurity.test.ts` (Phases 1–3 baseline helpers, static `firestore.rules` Dirty Dozen/default-deny/verified-auth audit, and cross-phase end-to-end regression walkthrough across Phases 2–9). Eliminated raw `innerHTML` container reset in `src/components/Hostel3DViewport.tsx` (`replaceChildren`) and added `manualChunks` code-splitting in `vite.config.ts` (`index` 193.45 kB gzip, `vendor-firebase` 184.18 kB gzip, `vendor-three` 132.54 kB gzip, `vendor-react` 43.24 kB gzip, `vendor-icons` 10.16 kB gzip). Verified `npm audit --omit=dev` (0 vulnerabilities), `npx eslint firestore.rules` (exit 0), `npm run lint` (`tsc --noEmit`, exit 0), `npm test` (`node --test tests/*.test.ts`, 31/31 passing), and `npm run build` (`vite build`). Recorded honest P1/P2 environment blockers (`firebase` CLI missing locally -> rules deploy, Emulator `@firebase/rules-unit-testing`, and live backup restore drill NOT RUN).
+
+### Phase 10 — Testing, quality assurance, pilot and release (F14 / F16)
+
+- Status: CONDITIONAL HOLD (Code, static security rules lint, dependency audit, 31/31 tests, and production bundle passing; blocked only on live Firebase CLI deployment & Emulator/Pilot UAT)
+- Date and author/model: 2026-12-18
+- PRD requirement IDs and acceptance gate: F14, F16 (Phase 10)
+- Implementation summary and changed file paths:
+  - `tests/e2eRegressionAndSecurity.test.ts` (Phases 1–3 helpers, static `firestore.rules` integrity checks, and end-to-end cross-phase regression walkthrough)
+  - `vite.config.ts` (`manualChunks` production bundle splitting)
+  - `src/components/Hostel3DViewport.tsx` (replaced `innerHTML` clear with `replaceChildren`)
+  - `docs/release_readiness_phase10.md` (verification matrix, NOT RUN list, defect log, feature-flag/kill-switch runbook, rollback procedure, pilot signoff gate)
+- Commands actually run:
+  - `npm audit --omit=dev` -> `found 0 vulnerabilities`
+  - `npx eslint firestore.rules` -> exited 0
+  - `npm run lint` (`tsc --noEmit`) -> exited 0
+  - `npm test` (`node --test tests/*.test.ts`) -> 31/31 tests passed (3 Phase 10 + 3 Phase 9 + 4 Phase 8 + 5 Phase 6 + 5 Phase 5 + 7 Phase 4 + 4 Phase 7)
+  - `npm run build` (`vite build`) -> succeeded (1,667 modules, `index` 761.71 kB / 193.45 kB gzip + separated vendor chunks)
+- Remaining blockers / next step:
+  - Install/authenticate `firebase` CLI in operator environment and run `firebase deploy --only firestore:rules`.
+  - Run Firebase Emulator Suite rules tests (`docs/security_spec.md` Dirty Dozen) + automated browser walkthrough + Firestore backup/restore drill prior to production traffic.
 

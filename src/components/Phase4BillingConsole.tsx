@@ -222,7 +222,7 @@ export const Phase4BillingConsole: React.FC<Phase4BillingConsoleProps> = ({
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
           <Banknote className="h-6 w-6" />
         </div>
-        <h2 className="text-lg font-bold text-slate-900">Phase 4: Rent, Receipts &amp; Security Deposits</h2>
+        <h2 className="text-lg font-bold text-slate-900">Rent, Receipts &amp; Security Deposits</h2>
         <p className="text-sm text-slate-600">
           Sign in with your verified Google account to manage monthly rent invoices, verify payment proofs,
           issue unique receipts, track security deposit liability, and inspect the balanced double-entry ledger.
@@ -246,13 +246,13 @@ export const Phase4BillingConsole: React.FC<Phase4BillingConsoleProps> = ({
           No Hostel Selected Yet
         </div>
         <p className="text-sm text-amber-900/80">
-          Provision a hostel as Owner or redeem an invite as a Student in Phase 1 before opening Phase 4 Billing.
+          Provision a hostel as Owner or redeem an invite as a Student in Hostel Setup before opening Billing.
         </p>
         <button
           onClick={onGoToPhase1}
           className="rounded-lg bg-amber-800 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-900"
         >
-          Go to Phase 1 (Firebase Setup)
+          Go to Hostel Setup
         </button>
       </div>
     );
@@ -269,13 +269,13 @@ export const Phase4BillingConsole: React.FC<Phase4BillingConsoleProps> = ({
         <p className="text-sm text-amber-900/85">
           Your membership for <strong>{fb.activeHostel.name}</strong> is currently{' '}
           <span className="font-mono font-bold uppercase">{fb.ownMemberStatus || 'pending'}</span>. Complete
-          Phase 2 onboarding and wait for owner verification before accessing invoices, payments, and receipts.
+          resident onboarding and wait for owner verification before accessing invoices, payments, and receipts.
         </p>
         <button
           onClick={onGoToPhase2}
           className="rounded-lg bg-amber-800 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-900"
         >
-          Go to Phase 2 (Identity &amp; Onboarding)
+          Go to Resident Onboarding
         </button>
       </div>
     );
@@ -648,7 +648,7 @@ export const Phase4BillingConsole: React.FC<Phase4BillingConsoleProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <span className="rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-bold uppercase text-emerald-800">
-              Phase 4 · Live Firestore
+              Billing &amp; Ledger
             </span>
             <h2 className="text-base font-bold text-slate-900">
               {fb.activeHostel.name} — Billing, Receipts &amp; Deposits
@@ -1124,7 +1124,7 @@ export const Phase4BillingConsole: React.FC<Phase4BillingConsoleProps> = ({
           {filteredInvoices.length === 0 ? (
             <p className="rounded-lg bg-slate-50 p-4 text-xs text-slate-500">
               No invoices match the selected filter. Click <strong>Generate Monthly Invoices</strong> above to
-              bill all occupied Phase 3 beds.
+              bill all occupied beds.
             </p>
           ) : (
             <div className="space-y-3 max-h-[42rem] overflow-y-auto pr-1">

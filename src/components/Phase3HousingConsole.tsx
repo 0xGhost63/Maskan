@@ -177,7 +177,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
           <BedDouble className="h-6 w-6" />
         </div>
-        <h2 className="mt-4 text-xl font-bold text-slate-900">Phase 3 — Rooms, Beds &amp; Occupancy</h2>
+        <h2 className="mt-4 text-xl font-bold text-slate-900">Rooms, Beds &amp; Occupancy</h2>
         <p className="mt-2 text-sm text-slate-600">
           Sign in with Google to configure buildings and rooms with the Quick Room Wizard, assign beds atomically to
           verified students, or inspect your assigned room and roommates.
@@ -204,13 +204,13 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
       <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-8 text-center">
         <h2 className="text-lg font-bold text-slate-900">No Active Hostel Selected</h2>
         <p className="mt-2 text-sm text-slate-600">
-          Provision a hostel or redeem an invitation in Phase 1 first to manage or view rooms and beds.
+          Provision a hostel or redeem an invitation in Hostel Setup first to manage or view rooms and beds.
         </p>
         <button
           onClick={onGoToPhase1}
           className="mt-5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
         >
-          Go to Phase 1 (Firebase)
+          Go to Hostel Setup
         </button>
       </div>
     );
@@ -225,14 +225,14 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
         <h2 className="text-lg font-bold text-slate-900">Active Verified Membership Required</h2>
         <p className="text-sm text-slate-600">
           Your membership status in <strong>{fb.activeHostel.name}</strong> is currently{' '}
-          <span className="font-mono font-semibold">{fb.ownMemberStatus || 'pending'}</span>. Complete Phase 2 onboarding
+          <span className="font-mono font-semibold">{fb.ownMemberStatus || 'pending'}</span>. Complete resident onboarding
           and wait for owner/manager verification before accessing room assignments and roommates.
         </p>
         <button
           onClick={onGoToPhase2}
           className="mt-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
         >
-          Go to Phase 2 (Identity &amp; Verification)
+          Go to Resident Onboarding
         </button>
       </div>
     );
@@ -719,10 +719,10 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
 
             {unassignedVerifiedStudents.length === 0 ? (
               <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-                All currently verified students already hold a bed, or no registrations have been verified in Phase 2
+                All currently verified students already hold a bed, or no registrations have been verified yet
                 yet.{' '}
                 <button onClick={onGoToPhase2} className="font-semibold text-emerald-700 underline">
-                  Review applications in Phase 2
+                  Review applications in Residents
                 </button>
               </div>
             ) : (

@@ -62,7 +62,7 @@ export const Phase1FirebaseConsole: React.FC<Phase1FirebaseConsoleProps> = ({
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
           <Shield className="h-6 w-6" />
         </div>
-        <h2 className="mt-4 text-xl font-bold text-slate-900">Phase 1 — Firebase Foundation</h2>
+        <h2 className="mt-4 text-xl font-bold text-slate-900">Hostel Setup &amp; Access</h2>
         <p className="mt-2 text-sm text-slate-600">
           Sign in with Google to interact with Maskan&apos;s live Firestore database and hardened multi-tenant security
           rules (tenant provisioning, memberships, expiring invites, file upload intents, and platform audit).
@@ -212,7 +212,7 @@ export const Phase1FirebaseConsole: React.FC<Phase1FirebaseConsoleProps> = ({
                 onClick={onGoToPhase2}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
               >
-                <UserCheck className="h-3.5 w-3.5" /> Open Phase 2 Onboarding
+                <UserCheck className="h-3.5 w-3.5" /> Open Resident Onboarding
               </button>
               {fb.isPlatformAdmin && (
                 <button
@@ -296,7 +296,7 @@ export const Phase1FirebaseConsole: React.FC<Phase1FirebaseConsoleProps> = ({
             <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
               <div className="flex items-center gap-2">
                 <FileUp className="h-4 w-4 text-slate-700" />
-                <h3 className="text-base font-semibold text-slate-900">Private Upload Intents (Phase 1F)</h3>
+                <h3 className="text-base font-semibold text-slate-900">Private Document Upload Intents</h3>
               </div>
               <div className="flex flex-wrap gap-2">
                 <select

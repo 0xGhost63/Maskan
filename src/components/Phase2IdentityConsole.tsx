@@ -56,7 +56,7 @@ export const Phase2IdentityConsole: React.FC<Phase2IdentityConsoleProps> = ({
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
           <UserCheck className="h-6 w-6" />
         </div>
-        <h2 className="mt-4 text-xl font-bold text-slate-900">Phase 2 — Student Registration & Identity (F02)</h2>
+        <h2 className="mt-4 text-xl font-bold text-slate-900">Student Registration &amp; Identity</h2>
         <p className="mt-2 text-sm text-slate-600">
           Sign in with Google to submit or review student onboarding applications backed by split-collection Firestore
           security rules (<code>registrations</code>, <code>identityRecords</code>, <code>emergencyProfiles</code>,{' '}
@@ -84,14 +84,14 @@ export const Phase2IdentityConsole: React.FC<Phase2IdentityConsoleProps> = ({
       <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-8 text-center">
         <h2 className="text-lg font-bold text-slate-900">No Active Hostel Selected</h2>
         <p className="mt-2 text-sm text-slate-600">
-          Provision a new hostel or redeem an invite in Phase 1 first, then return here for Phase 2 onboarding and
+          Provision a new hostel or redeem an invite in Hostel Setup first, then return here for onboarding and
           identity review.
         </p>
         <button
           onClick={onGoToPhase1}
           className="mt-5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
         >
-          Go to Phase 1 (Firebase)
+          Go to Hostel Setup
         </button>
       </div>
     );
@@ -107,7 +107,7 @@ export const Phase2IdentityConsole: React.FC<Phase2IdentityConsoleProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4">
         <div>
           <div className="text-sm font-bold text-slate-900">
-            Phase 2 Identity & Onboarding — {fb.activeHostel.name} ({fb.activeHostel.city})
+            Residents &amp; Identity Verification — {fb.activeHostel.name} ({fb.activeHostel.city})
           </div>
           <div className="text-xs text-slate-500">
             PII is isolated into <code>identityRecords</code> &amp; <code>emergencyProfiles</code> (owner/reviewer &amp;

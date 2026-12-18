@@ -15,6 +15,7 @@ import { CommandResult } from '../hooks/useMaskanStore';
 import { Hostel, MealOrder, Payment, RequestType } from '../types/maskan';
 import { formatPkrFromMinor } from '../utils/format';
 import { QrCodeBadge } from './QrCodeBadge';
+import { Button } from '@/components/ui/liquid-glass-button';
 
 interface StudentConsoleProps {
   hostel: Hostel;
@@ -92,7 +93,7 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({ hostel, state, o
 
   if (!activeStudent) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+      <div className="rounded-xl border border-border bg-card/85 p-6 text-sm text-muted-foreground backdrop-blur-sm">
         No students in this hostel yet.
       </div>
     );
@@ -132,13 +133,13 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({ hostel, state, o
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Active Student</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Active Student</span>
           <select
             value={activeStudent.uid}
             onChange={(e) => setActiveUid(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-900"
+            className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground"
           >
             {hostelStudents.map((s) => (
               <option key={s.uid} value={s.uid}>
@@ -147,64 +148,63 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({ hostel, state, o
             ))}
           </select>
         </div>
-        <button
-          onClick={() => setShowRegForm((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
-        >
+        <Button variant="default" size="sm" onClick={() => setShowRegForm((v) => !v)}>
           <UserPlus className="h-3.5 w-3.5" />
-          {showRegForm ? 'Close Onboarding Form' : 'New Student Onboarding (F02)'}
-        </button>
+          {showRegForm ? 'Close Onboarding Form' : 'New Student Onboarding'}
+        </Button>
       </div>
 
       {showRegForm && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900">
-            Student Join & Onboarding Form (Consent v1.2, 13-Digit CNIC Format)
+        <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 backdrop-blur-sm">
+          <h3 className="text-sm font-bold tracking-tight text-foreground">
+            Student Join &amp; Onboarding Form (Consent v1.2, 13-Digit CNIC Format)
           </h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <input
               value={regName}
               onChange={(e) => setRegName(e.target.value)}
               placeholder="Full Name"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+              className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
             <input
               value={regPhone}
               onChange={(e) => setRegPhone(e.target.value)}
               placeholder="Phone (+923001234567)"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+              className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
             <input
               value={regCnic}
               onChange={(e) => setRegCnic(e.target.value)}
               placeholder="13-digit CNIC (e.g. 3520212345671)"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+              className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
             <input
               value={regGuardian}
               onChange={(e) => setRegGuardian(e.target.value)}
               placeholder="Guardian Name"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+              className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
             <input
               value={regGuardianPhone}
               onChange={(e) => setRegGuardianPhone(e.target.value)}
               placeholder="Guardian Phone"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+              className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
             <input
               value={regGuardianOcc}
               onChange={(e) => setRegGuardianOcc(e.target.value)}
               placeholder="Guardian Occupation"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+              className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
             <input
               value={regAddress}
               onChange={(e) => setRegAddress(e.target.value)}
               placeholder="Residential Address"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:col-span-2"
+              className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground sm:col-span-2"
             />
-            <button
+            <Button
+              variant="cool"
+              size="sm"
               onClick={() => {
                 const res = actions.registerStudent({
                   hostelId: hostel.id,
@@ -219,60 +219,59 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({ hostel, state, o
                 onNotify(res);
                 if (res.ok) setShowRegForm(false);
               }}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800"
             >
               Submit Application
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
       {isPending ? (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 space-y-2">
-          <div className="text-base font-semibold text-amber-900">
+        <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-6 backdrop-blur-sm">
+          <div className="text-base font-bold text-amber-800 dark:text-amber-300">
             Onboarding Status: {activeStudent.registrationState.toUpperCase()}
           </div>
-          <p className="text-sm text-amber-800">
-            Per Maskan security rules (§1E / F02), pending applicants can only view their own registration status until an
-            authorized owner reviews and approves their profile. Switch to the Owner Console to approve{' '}
+          <p className="text-sm text-foreground/85">
+            Pending applicants can only view their own registration status until an authorized owner reviews and
+            approves their profile. Switch to the Owner perspective to approve{' '}
             <strong>{activeStudent.displayName}</strong>.
           </p>
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+          <div className="space-y-4 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
             <div className="flex items-center gap-2">
-              <BedDouble className="h-4 w-4 text-emerald-700" />
-              <h3 className="text-base font-semibold text-slate-900">My Room & Safe Roommates</h3>
+              <BedDouble className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+              <h3 className="text-base font-bold tracking-tight text-foreground">My Room &amp; Safe Roommates</h3>
             </div>
             {myRoom && myBed ? (
-              <div className="rounded-lg bg-slate-50 p-4 text-sm">
-                <div className="font-semibold text-slate-900">
+              <div className="rounded-lg border border-border bg-muted/45 p-4 text-sm">
+                <div className="font-semibold text-foreground">
                   Room {myRoom.number} (Floor {myRoom.floor}) · Bed {myBed.label}
                 </div>
-                <div className="mt-2 text-xs text-slate-600">
+                <div className="mt-2 text-xs text-muted-foreground">
                   Roommates (directory opt-in only, no CNIC/phone shared):{' '}
                   {roommates.length > 0 ? roommates.map((r) => r?.displayName).join(', ') : 'None'}
                 </div>
               </div>
             ) : (
-              <div className="rounded-lg bg-slate-50 p-4 text-xs text-slate-500">
+              <div className="rounded-lg border border-border bg-muted/45 p-4 text-xs text-muted-foreground">
                 Verified, awaiting bed assignment from hostel owner.
               </div>
             )}
 
-            <div className="border-t border-slate-200 pt-4 space-y-3">
+            <div className="space-y-3 border-t border-border pt-4">
               <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-slate-600" />
-                <h4 className="text-sm font-semibold text-slate-900">My Rent & Mess Invoices</h4>
+                <FileText className="h-4 w-4 text-muted-foreground" />
+                <h4 className="text-sm font-bold tracking-tight text-foreground">My Rent &amp; Mess Invoices</h4>
               </div>
               {myInvoices.map((inv) => (
-                <div key={inv.id} className="rounded-lg border border-slate-200 p-3 text-xs space-y-2">
-                  <div className="flex justify-between font-semibold text-slate-900">
+                <div key={inv.id} className="space-y-2 rounded-lg border border-border bg-muted/35 p-3 text-xs">
+                  <div className="flex justify-between font-semibold text-foreground">
                     <span>Period {inv.period}</span>
-                    <span className="uppercase text-emerald-700">{inv.state}</span>
+                    <span className="uppercase text-emerald-700 dark:text-emerald-400">{inv.state}</span>
                   </div>
-                  <div className="text-slate-600">
+                  <div className="text-muted-foreground">
                     Total {formatPkrFromMinor(inv.totalMinor)} · Paid {formatPkrFromMinor(inv.paidMinor)} · Remaining{' '}
                     {formatPkrFromMinor(inv.totalMinor - inv.paidMinor)}
                   </div>
@@ -283,15 +282,17 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({ hostel, state, o
                         onChange={(e) => setPayAmountPkr(e.target.value)}
                         type="number"
                         placeholder="PKR amount"
-                        className="w-28 rounded border border-slate-300 px-2.5 py-1 text-xs"
+                        className="w-28 rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-foreground"
                       />
                       <input
                         value={payRef}
                         onChange={(e) => setPayRef(e.target.value)}
                         placeholder="Bank / EasyPaisa Ref"
-                        className="flex-1 rounded border border-slate-300 px-2.5 py-1 text-xs"
+                        className="flex-1 rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-foreground"
                       />
-                      <button
+                      <Button
+                        variant="cool"
+                        size="sm"
                         onClick={() => {
                           const pkr = Number(payAmountPkr);
                           if (!pkr || !payRef.trim()) return;
@@ -303,16 +304,15 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({ hostel, state, o
                               amountMinor: Math.round(pkr * 100),
                               method: 'bank_transfer',
                               referenceKey: payRef,
-                              proofNote: 'Submitted from Student Console',
+                              proofNote: 'Submitted from Student Portal',
                             }),
                           );
                           setPayAmountPkr('');
                           setPayRef('');
                         }}
-                        className="rounded bg-emerald-700 px-3 py-1 font-medium text-white hover:bg-emerald-800"
                       >
                         Submit Proof
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -321,82 +321,93 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({ hostel, state, o
           </div>
 
           <div className="space-y-6">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+            <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Utensils className="h-4 w-4 text-emerald-700" />
-                  <h3 className="text-base font-semibold text-slate-900">Mess & One-Use QR Pass (F06)</h3>
+                  <Utensils className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                  <h3 className="text-base font-bold tracking-tight text-foreground">Mess &amp; One-Use QR Pass</h3>
                 </div>
                 {myMessSub && (
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:text-emerald-300">
                     Monthly Plan Active
                   </span>
                 )}
               </div>
               <div className="flex flex-wrap gap-2">
                 {(['breakfast', 'lunch', 'dinner'] as const).map((slot) => (
-                  <button
+                  <Button
                     key={slot}
+                    variant="default"
+                    size="sm"
                     onClick={() => onNotify(actions.orderMeal(hostel.id, activeStudent.uid, slot))}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
                   >
                     <QrCode className="h-3.5 w-3.5" /> Issue {slot} QR
-                  </button>
+                  </Button>
                 ))}
               </div>
               <div className="space-y-2">
                 {myMealOrders.map((m) => (
-                  <div key={m.id} className="flex items-center gap-3 rounded-lg border border-slate-200 p-3 text-xs">
+                  <div
+                    key={m.id}
+                    className="flex items-center gap-3 rounded-lg border border-border bg-muted/35 p-3 text-xs"
+                  >
                     <QrCodeBadge value={m.tokenCode} size={52} />
                     <div>
-                      <div className="font-mono font-semibold text-slate-900">{m.tokenCode}</div>
-                      <div className="text-slate-600">
-                        {m.slot} · {m.entitlementSource === 'subscription' ? 'Covered by plan' : formatPkrFromMinor(m.amountMinor)}
+                      <div className="font-mono font-semibold text-foreground">{m.tokenCode}</div>
+                      <div className="text-muted-foreground">
+                        {m.slot} ·{' '}
+                        {m.entitlementSource === 'subscription'
+                          ? 'Covered by plan'
+                          : formatPkrFromMinor(m.amountMinor)}
                       </div>
-                      <div className="font-medium text-emerald-700">Status: {m.state}</div>
+                      <div className="font-medium text-emerald-700 dark:text-emerald-400">Status: {m.state}</div>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+            <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-indigo-700" />
-                <h3 className="text-base font-semibold text-slate-900">Voluntary Safety Check-In (F13)</h3>
+                <ShieldCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="text-base font-bold tracking-tight text-foreground">Voluntary Safety Check-In</h3>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Optional check-in only — Maskan never tracks continuous student GPS location.
               </p>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 text-xs">
-                <span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/45 p-3 text-xs">
+                <span className="text-foreground">
                   Current: <strong>{myCheckIn?.status ?? 'not opted in'}</strong>
                 </span>
                 <div className="flex gap-2">
-                  <button
+                  <Button
+                    variant="cool"
+                    size="sm"
                     onClick={() => onNotify(actions.updateSafetyCheckIn(hostel.id, activeStudent.uid, 'confirmed', true))}
-                    className="rounded bg-emerald-700 px-3 py-1 font-medium text-white"
                   >
                     Confirm Check-In
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => onNotify(actions.updateSafetyCheckIn(hostel.id, activeStudent.uid, 'unknown', false))}
-                    className="rounded bg-slate-200 px-3 py-1 font-medium text-slate-800"
                   >
                     Revoke Consent
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-            <h3 className="text-base font-semibold text-slate-900">Submit Request / Complaint / Suggestion (F07)</h3>
+          <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
+            <h3 className="text-base font-bold tracking-tight text-foreground">
+              Submit Request / Complaint / Suggestion
+            </h3>
             <div className="grid gap-2 sm:grid-cols-3">
               <select
                 value={reqType}
                 onChange={(e) => setReqType(e.target.value as RequestType)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
               >
                 <option value="complaint">Room Complaint</option>
                 <option value="suggestion">Suggestion</option>
@@ -409,7 +420,7 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({ hostel, state, o
                 value={reqTitle}
                 onChange={(e) => setReqTitle(e.target.value)}
                 placeholder="Short title"
-                className="rounded-lg border border-slate-300 px-3 py-2 text-xs sm:col-span-2"
+                className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground sm:col-span-2"
               />
             </div>
             <textarea
@@ -417,9 +428,11 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({ hostel, state, o
               onChange={(e) => setReqDetails(e.target.value)}
               rows={2}
               placeholder="Details..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
-            <button
+            <Button
+              variant="cool"
+              size="sm"
               onClick={() => {
                 if (!reqTitle.trim()) return;
                 onNotify(
@@ -435,59 +448,64 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({ hostel, state, o
                 setReqTitle('');
                 setReqDetails('');
               }}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800"
             >
               Submit Request
-            </button>
+            </Button>
             <div className="space-y-2 pt-2">
               {myRequests.map((r) => (
-                <div key={r.id} className="rounded-lg bg-slate-50 p-3 text-xs">
-                  <div className="flex justify-between font-semibold text-slate-900">
+                <div key={r.id} className="rounded-lg border border-border bg-muted/45 p-3 text-xs">
+                  <div className="flex justify-between font-semibold text-foreground">
                     <span>{r.title}</span>
-                    <span className="text-emerald-700">{r.status}</span>
+                    <span className="text-emerald-700 dark:text-emerald-400">{r.status}</span>
                   </div>
-                  {r.decisionReason && <div className="mt-1 text-slate-600">Owner Note: {r.decisionReason}</div>}
+                  {r.decisionReason && (
+                    <div className="mt-1 text-muted-foreground">Owner Note: {r.decisionReason}</div>
+                  )}
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+          <div className="space-y-4 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
             <div className="flex items-center gap-2">
-              <Bell className="h-4 w-4 text-slate-600" />
-              <h3 className="text-base font-semibold text-slate-900">Rules, Notices & Vehicle (F04, F08)</h3>
+              <Bell className="h-4 w-4 text-muted-foreground" />
+              <h3 className="text-base font-bold tracking-tight text-foreground">Rules, Notices &amp; Vehicle</h3>
             </div>
             {rules.map((rule) => {
               const acked = rule.acknowledgedByUids.includes(activeStudent.uid);
               return (
-                <div key={rule.versionId} className="rounded-lg border border-slate-200 p-3 text-xs space-y-2">
-                  <div className="font-semibold text-slate-900">{rule.title}</div>
-                  <p className="text-slate-600">{rule.summary}</p>
+                <div key={rule.versionId} className="space-y-2 rounded-lg border border-border bg-muted/35 p-3 text-xs">
+                  <div className="font-semibold text-foreground">{rule.title}</div>
+                  <p className="text-muted-foreground">{rule.summary}</p>
                   {acked ? (
-                    <div className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                    <div className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
                       <CheckCircle2 className="h-3.5 w-3.5" /> Acknowledged ({rule.versionId})
                     </div>
                   ) : (
-                    <button
+                    <Button
+                      variant="default"
+                      size="sm"
                       onClick={() => onNotify(actions.acknowledgeRule(rule.versionId, activeStudent.uid))}
-                      className="rounded bg-slate-900 px-3 py-1 font-medium text-white"
                     >
                       Acknowledge Rules
-                    </button>
+                    </Button>
                   )}
                 </div>
               );
             })}
 
             {announcements.map((a) => (
-              <div key={a.id} className="rounded-lg bg-sky-50 p-3 text-xs text-sky-900">
+              <div
+                key={a.id}
+                className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-foreground"
+              >
                 <div className="font-semibold">{a.title}</div>
-                <div className="mt-0.5">{a.body}</div>
+                <div className="mt-0.5 text-muted-foreground">{a.body}</div>
               </div>
             ))}
 
-            <div className="border-t border-slate-200 pt-3 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+            <div className="space-y-2 border-t border-border pt-3">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                 <Bike className="h-3.5 w-3.5" /> Register Bike / Vehicle
               </div>
               <div className="flex gap-2">
@@ -495,21 +513,23 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({ hostel, state, o
                   value={plateInput}
                   onChange={(e) => setPlateInput(e.target.value)}
                   placeholder="Plate (e.g. LHR-9901)"
-                  className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                  className="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
                 />
-                <button
+                <Button
+                  variant="default"
+                  size="sm"
                   onClick={() => {
                     onNotify(actions.submitVehicle(hostel.id, activeStudent.uid, plateInput, 'motorcycle'));
                     setPlateInput('');
                   }}
-                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
                 >
                   Submit
-                </button>
+                </Button>
               </div>
               {myVehicles.map((v) => (
-                <div key={v.id} className="text-xs text-slate-600">
-                  {v.normalizedPlate} ({v.type}) — <strong>{v.status}</strong>
+                <div key={v.id} className="text-xs text-muted-foreground">
+                  <span className="font-mono font-medium text-foreground">{v.normalizedPlate}</span> ({v.type}) —{' '}
+                  <strong>{v.status}</strong>
                 </div>
               ))}
             </div>

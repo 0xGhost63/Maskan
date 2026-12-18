@@ -1,4 +1,4 @@
-# Maskan Security Specification (Phases 1–6 Payload-First TDD)
+# Maskan Security Specification (Phases 1–7 Payload-First TDD)
 
 ## 1. Core Data Invariants
 1. **Tenant Isolation (`hostels/{hid}`):** Every tenant subcollection document must belong to `hid` and match `data.hostelId == hid`. A member of Hostel A can never read or write Hostel B.
@@ -36,8 +36,22 @@
    - Assigned staff may only read/resolve non-confidential requests explicitly assigned to them (`assignedToUid == request.auth.uid`).
    - `rules/{versionId}` is immutable once published (no retroactive edits); `ruleAcks/{uid}_{versionId}` is append-only per student (`uid == request.auth.uid`).
    - `announcements` and `notifications/{uid}/items` provide a durable inbox decoupled from FCM delivery, and `summaries/roomRequestIndicators` is restricted to `isHostelReviewer` / `isPlatformAdmin`.
-10. **Temporal Integrity:** All `createdAt`, `updatedAt`, `startAt`, `endAt`, `issuedAt`, `verifiedAt`, `reversedAt`, `consumedAt`, `revokedAt`, `acknowledgedAt`, `readAt`, and `grantedAt` timestamps must match `request.time`.
-11. **Verified Auth Gate:** All writes require `request.auth != null && request.auth.token.email_verified == true`.
+10. **Phase 7 Staff, Payroll, Expenses, Accrual/Cash Reports & F15 Platform Ops:**
+   - `staff/{staffId}` and `staffPrivate/{staffId}` separate operational role/salary schedules from restricted phone/CNIC/bank details; unrelated staff cannot view other employees' salaries or payslips. Terminating staff revokes active member access.
+   - `payroll/{staffId}_{period}` enforces one obligation per employee-period. `approvePayroll` posts `DR Salary Expense / CR Payroll Payable`; `recordSalaryPayout` posts `DR Payroll Payable / CR Cash` (never double-counting salary as expense on payout).
+   - `expenses/{expenseId}` posts balanced `DR Operating Expense / CR Cash` and reversals append compensating ledger entries without editing originals.
+   - `financeReports/{reportId}` computes Accrual Operating Profit separately from Cash Net Flow and excludes held `Deposit Liability` from profit. CSV exports neutralize formula-injection prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`) and write an audit log.
+   - F15 platform operations (`platformSupportCases`, `platformAccessGrants`) enforce `isPlatformStaff()` / `isPlatformAdmin()`, prevent self-approval of access grants, and never expose raw ledger or student PII.
+11. **Phase 8 AI Financial Assistant, Privacy-Preserving Chat & AI Telemetry (F10, F11, F15):**
+   - **Read-Only Sanitized AI (`aiConfigs`, `aiInsights`):** AI receives only authorized aggregated financial figures by category/period — never CNICs, phone numbers, chat content, student names, or raw receipts. Every generated insight cites numeric report metrics verified against `FinanceReportSnapshot`; mismatched figures are rejected and replaced with a deterministic fallback report. AI cannot mutate ledger, payroll, prices, or payments; owner/accountant accepts or ignores insights manually.
+   - **Kill Switch & Redacted AI Telemetry (`platformAiPolicy`, `platformAiTelemetry`):** Platform admin controls global AI kill switches and views redacted latency/request/fallback/cost metrics with zero prompts, PII, or hostel financial rows.
+   - **Privacy-Preserving Hostel Chat (`conversations`, `messages`, `blocks`, `chatReports`):** Conversations and messages are readable ONLY by listed active hostel members; owners/managers cannot browse private student chats by default. 1:1 chats use deterministic `dm_{minUid}_{maxUid}` IDs and Firestore Rules block message creation if either participant has a `blocks/{blocker}_{blocked}` record. Message IDs include `clientRequestId` deduplication and rate limiting. Moderators (`owner`/`manager`) may review and hide ONLY explicitly reported message snippets (`chatReports`), generating an audit log.
+12. **Phase 9 Whole-Hostel Property Visualization & Voluntary Safety Check-Ins (F12–F13):**
+   - **Whole-Hostel Assets & 3D Mapping (`properties/{assetId}`):** Managed solely by `isHostelReviewer` / `isPlatformAdmin` via validated upload intents (`property_photo`, `gltf_scene`, `parametric_layout`). `meshToRoomMap` maps `meshId -> roomId` with zero student names, CNICs, or alert/complaint text. Only `published` assets are readable by active members.
+   - **Sanitized Room Alert Indicators (`summaries/roomRequestIndicators`):** Restricted strictly to `isHostelReviewer` / `isPlatformAdmin`. Students can never view other students' complaints, suggestions, or alert badges. Clicking a room in Admin 3D View reads authorized requests while preserving Phase 6 `requestPrivate` confidential complaint isolation.
+   - **Voluntary Safety Check-Ins (`safetyWindows`, `safetyConsents`, `checkIns`):** Opt-in default-off (`safetyConsents/{uid}` managed solely by the student with `consentVersion` & `expiresAtIso`); no continuous GPS tracking or coordinate history. `checkIns` store deterministic `chk_{uid}_{localDate}_{windowId}` events (`confirmed | unknown | overdue | excused_leave`) so duplicate evaluations never emit duplicate alerts, approved `leave` requests suppress overdue reminders, and students/reviewers may delete expired check-in records.
+13. **Temporal Integrity:** All `createdAt`, `updatedAt`, `startAt`, `endAt`, `issuedAt`, `verifiedAt`, `reversedAt`, `consumedAt`, `revokedAt`, `acknowledgedAt`, `readAt`, `sentAt`, `recordedAt`, and `grantedAt` timestamps must match `request.time`.
+14. **Verified Auth Gate:** All writes require `request.auth != null && request.auth.token.email_verified == true`.
 
 ## 2. "Dirty Dozen" Adversarial Payloads (Must Return PERMISSION_DENIED)
 1. **Unauthenticated Read/Write:** Any read or write with `request.auth == null`.

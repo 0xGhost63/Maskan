@@ -26,13 +26,17 @@ import {
 } from '../types/maskan';
 import { formatPkrFromMinor } from '../utils/format';
 import { QrCodeBadge } from './QrCodeBadge';
+import { Button } from '@/components/ui/liquid-glass-button';
 
-type OwnerTab = 'overview' | 'onboarding' | 'housing' | 'billing' | 'mess' | 'requests' | 'finance';
+export type OwnerTab = 'overview' | 'onboarding' | 'housing' | 'billing' | 'mess' | 'requests' | 'finance';
 
 interface OwnerConsoleProps {
   hostel: Hostel;
   state: MaskanState;
   onNotify: (res: CommandResult) => void;
+  activeTab?: OwnerTab;
+  onTabChange?: (tab: OwnerTab) => void;
+  hideInternalTabs?: boolean;
   actions: {
     reviewRegistration: (uid: string, nextState: RegistrationState, reason?: string) => CommandResult;
     assignBed: (hostelId: string, studentUid: string, bedId: string) => CommandResult;
@@ -56,8 +60,21 @@ interface OwnerConsoleProps {
   };
 }
 
-export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNotify, actions }) => {
-  const [tab, setTab] = useState<OwnerTab>('overview');
+export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
+  hostel,
+  state,
+  onNotify,
+  activeTab,
+  onTabChange,
+  hideInternalTabs = false,
+  actions,
+}) => {
+  const [internalTab, setInternalTab] = useState<OwnerTab>('overview');
+  const tab = activeTab ?? internalTab;
+  const setTab = (next: OwnerTab) => {
+    setInternalTab(next);
+    onTabChange?.(next);
+  };
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [assignStudentUid, setAssignStudentUid] = useState<string>('');
   const [assignBedId, setAssignBedId] = useState<string>('');
@@ -149,7 +166,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
 
   const tabs: { id: OwnerTab; label: string; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'Overview & Room Map', icon: <Building2 className="h-4 w-4" /> },
-    { id: 'onboarding', label: 'Onboarding (F02)', icon: <UserCheck className="h-4 w-4" /> },
+    { id: 'onboarding', label: 'Residents & ID Review', icon: <UserCheck className="h-4 w-4" /> },
     { id: 'housing', label: 'Beds & Vehicles', icon: <BedDouble className="h-4 w-4" /> },
     { id: 'billing', label: 'Rent & Deposits', icon: <Receipt className="h-4 w-4" /> },
     { id: 'mess', label: 'Mess & QR', icon: <QrCode className="h-4 w-4" /> },
@@ -160,10 +177,10 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
   const isSuspended = hostel.status === 'suspended';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {isSuspended && (
-        <div className="flex items-center gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900">
-          <ShieldAlert className="h-5 w-5 shrink-0 text-rose-600" />
+        <div className="flex items-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-foreground">
+          <ShieldAlert className="h-5 w-5 shrink-0 text-rose-500" />
           <div>
             <strong>Tenant Suspended by Platform Operations:</strong> Write operations (bed allocations, billing) are
             blocked until platform admin resumes this hostel.
@@ -171,66 +188,68 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition ${
-              tab === t.id
-                ? 'bg-emerald-700 text-white shadow-sm'
-                : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            {t.icon}
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {!hideInternalTabs && (
+        <div className="flex flex-wrap gap-2 border-b border-border pb-3">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+                tab === t.id
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'border border-border bg-card/85 text-muted-foreground hover:bg-accent hover:text-foreground'
+              }`}
+            >
+              {t.icon}
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {tab === 'overview' && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Physical Beds</div>
-              <div className="mt-1 text-2xl font-bold text-slate-900">{bedStats.total}</div>
-              <div className="mt-1 text-xs text-slate-600">
+            <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+              <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Physical Beds</div>
+              <div className="mt-1 text-2xl font-bold text-foreground">{bedStats.total}</div>
+              <div className="mt-1 text-xs text-muted-foreground">
                 {bedStats.occupied} occupied · {bedStats.available} free · {bedStats.reserved} reserved
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Pending Applicants</div>
-              <div className="mt-1 text-2xl font-bold text-amber-600">
+            <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+              <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Pending Applicants</div>
+              <div className="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400">
                 {students.filter((s) => s.registrationState === 'pending').length}
               </div>
-              <div className="mt-1 text-xs text-slate-600">Requires human ID review</div>
+              <div className="mt-1 text-xs text-muted-foreground">Requires human ID review</div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Receivables</div>
-              <div className="mt-1 text-2xl font-bold text-slate-900">
+            <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+              <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Receivables</div>
+              <div className="mt-1 text-2xl font-bold text-foreground">
                 {formatPkrFromMinor(financeSummary.receivableMinor)}
               </div>
-              <div className="mt-1 text-xs text-slate-600">
+              <div className="mt-1 text-xs text-muted-foreground">
                 {payments.filter((p) => p.state === 'submitted').length} proof(s) awaiting verification
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Deposit Liability</div>
-              <div className="mt-1 text-2xl font-bold text-indigo-700">
+            <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+              <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Deposit Liability</div>
+              <div className="mt-1 text-2xl font-bold text-indigo-600 dark:text-indigo-400">
                 {formatPkrFromMinor(financeSummary.depositLiabilityMinor)}
               </div>
-              <div className="mt-1 text-xs text-slate-600">Held separately from rent revenue</div>
+              <div className="mt-1 text-xs text-muted-foreground">Held separately from rent revenue</div>
             </div>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-2">
+            <div className="rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm lg:col-span-2">
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-semibold text-slate-900">
-                    Hostel Blueprint & Room Alert Indicators (F12 / Phase 9 Preview)
+                  <h3 className="text-base font-bold tracking-tight text-foreground">
+                    Hostel Blueprint &amp; Room Alert Indicators
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     Rooms with active student complaints, suggestions, or requests show a pulsing alert badge. Click a
                     room to inspect details.
                   </p>
@@ -247,37 +266,37 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
                       onClick={() => setSelectedRoomId(room.id)}
                       className={`relative rounded-xl border p-4 text-left transition ${
                         isSelected
-                          ? 'border-emerald-600 bg-emerald-50/50 ring-2 ring-emerald-600/20'
-                          : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 hover:bg-white'
+                          ? 'border-primary bg-accent/60 ring-1 ring-primary/30'
+                          : 'border-border bg-muted/45 hover:border-foreground/30 hover:bg-muted/75'
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <div>
-                          <span className="text-sm font-semibold text-slate-900">Room {room.number}</span>
-                          <span className="ml-2 text-xs text-slate-500">Floor {room.floor}</span>
+                          <span className="text-sm font-bold text-foreground">Room {room.number}</span>
+                          <span className="ml-2 text-xs text-muted-foreground">Floor {room.floor}</span>
                         </div>
                         {roomAlerts.length > 0 && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
-                            <span className="h-2 w-2 animate-ping rounded-full bg-rose-600" />
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                            <span className="h-2 w-2 animate-ping rounded-full bg-rose-500" />
                             {roomAlerts.length} active
                           </span>
                         )}
                       </div>
-                      <div className="mt-2 text-xs text-slate-600">
+                      <div className="mt-2 font-mono text-xs text-muted-foreground">
                         Base Rate: {formatPkrFromMinor(room.baseRateMinor)}/mo
                       </div>
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         {roomBeds.map((b) => (
                           <span
                             key={b.id}
-                            className={`rounded px-2 py-0.5 text-xs font-medium ${
+                            className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
                               b.status === 'occupied'
-                                ? 'bg-emerald-100 text-emerald-800'
+                                ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
                                 : b.status === 'available'
-                                  ? 'bg-sky-100 text-sky-800'
+                                  ? 'border-sky-500/30 bg-sky-500/15 text-sky-800 dark:text-sky-300'
                                   : b.status === 'reserved'
-                                    ? 'bg-amber-100 text-amber-800'
-                                    : 'bg-slate-200 text-slate-600'
+                                    ? 'border-amber-500/30 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                                    : 'border-border bg-secondary text-secondary-foreground'
                             }`}
                           >
                             {b.label}: {b.status === 'occupied' ? studentName(b.studentUid) : b.status}
@@ -290,30 +309,32 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <h3 className="text-base font-semibold text-slate-900">Room Inspector</h3>
+            <div className="rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
+              <h3 className="text-base font-bold tracking-tight text-foreground">Room Inspector</h3>
               {selectedRoomId ? (
                 <div className="mt-3 space-y-3">
-                  <div className="text-sm font-medium text-slate-700">
-                    Room {rooms.find((r) => r.id === selectedRoomId)?.number} — Active Requests & Complaints
+                  <div className="text-sm font-medium text-foreground">
+                    Room {rooms.find((r) => r.id === selectedRoomId)?.number} — Active Requests &amp; Complaints
                   </div>
                   {(openRequestsByRoom.get(selectedRoomId) ?? []).length === 0 ? (
-                    <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
+                    <p className="rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
                       No open complaints, suggestions, or requests for this room.
                     </p>
                   ) : (
                     (openRequestsByRoom.get(selectedRoomId) ?? []).map((req) => (
-                      <div key={req.id} className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-                        <div className="flex items-center justify-between font-semibold text-slate-900">
-                          <span className="uppercase text-rose-700">{req.type.replace('_', ' ')}</span>
-                          <span className="rounded bg-white px-1.5 py-0.5 text-[11px] text-slate-600 ring-1 ring-slate-200">
+                      <div key={req.id} className="rounded-lg border border-border bg-muted/50 p-3 text-xs">
+                        <div className="flex items-center justify-between font-semibold text-foreground">
+                          <span className="uppercase text-rose-600 dark:text-rose-400">
+                            {req.type.replace('_', ' ')}
+                          </span>
+                          <span className="rounded border border-border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground">
                             {req.status}
                           </span>
                         </div>
-                        <div className="mt-1 font-medium text-slate-800">{req.title}</div>
-                        <div className="mt-1 text-slate-600">{req.details}</div>
+                        <div className="mt-1 font-medium text-foreground">{req.title}</div>
+                        <div className="mt-1 text-muted-foreground">{req.details}</div>
                         {req.confidential && (
-                          <div className="mt-1.5 font-medium text-amber-700">
+                          <div className="mt-1.5 font-medium text-amber-600 dark:text-amber-400">
                             Confidential scope: Owner / Independent Manager only
                           </div>
                         )}
@@ -322,24 +343,27 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
                   )}
                 </div>
               ) : (
-                <p className="mt-3 text-xs text-slate-500">
+                <p className="mt-3 text-xs text-muted-foreground">
                   Select any room card on the blueprint to inspect beds, occupants, and active room-linked requests.
                 </p>
               )}
 
-              <div className="mt-6 border-t border-slate-200 pt-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Voluntary Safety Check-In Status (F13)
+              <div className="mt-6 border-t border-border pt-4">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Voluntary Safety Check-In Status
                 </h4>
                 <div className="mt-2 space-y-2">
                   {checkIns.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
-                      <span className="font-medium text-slate-800">{studentName(c.studentUid)}</span>
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs"
+                    >
+                      <span className="font-medium text-foreground">{studentName(c.studentUid)}</span>
                       <span
-                        className={`rounded px-2 py-0.5 font-medium ${
+                        className={`rounded-md px-2 py-0.5 font-medium ${
                           c.status === 'confirmed'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-200 text-slate-700'
+                            ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                            : 'bg-secondary text-secondary-foreground'
                         }`}
                       >
                         {c.status}
@@ -354,63 +378,69 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
       )}
 
       {tab === 'onboarding' && (
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
           <div className="mb-4">
-            <h3 className="text-base font-semibold text-slate-900">Student Registrations & Human ID Review (F02)</h3>
-            <p className="text-xs text-slate-500">
-              CNIC format (13 digits) is validated, not NADRA-verified. Sensitive guardian/CNIC fields stay in private
-              review scope.
+            <h3 className="text-base font-bold tracking-tight text-foreground">
+              Student Registrations &amp; Human ID Review
+            </h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              CNIC format (13 digits) is validated before submission. Sensitive guardian/CNIC fields stay isolated in
+              private review scope.
             </p>
           </div>
           <div className="space-y-3">
             {students.map((s) => (
               <div
                 key={s.uid}
-                className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 p-4 md:flex-row md:items-center"
+                className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-muted/35 p-4 md:flex-row md:items-center"
               >
                 <div className="space-y-1 text-sm">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-900">{s.displayName}</span>
+                    <span className="font-semibold text-foreground">{s.displayName}</span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                         s.registrationState === 'verified'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
                           : s.registrationState === 'pending'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-rose-100 text-rose-800'
+                            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                            : 'bg-rose-500/15 text-rose-800 dark:text-rose-300'
                       }`}
                     >
                       {s.registrationState}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-600">
-                    Phone: {s.phone} · CNIC (Masked): {s.cnicMasked} · Consent: {s.consentVersion}
+                  <div className="text-xs text-muted-foreground">
+                    Phone: {s.phone} · CNIC (Masked): <span className="font-mono">{s.cnicMasked}</span> · Consent:{' '}
+                    {s.consentVersion}
                   </div>
-                  <div className="text-xs text-slate-600">
+                  <div className="text-xs text-muted-foreground">
                     Guardian: {s.guardianName} ({s.guardianOccupation}) · {s.guardianPhone} · Address: {s.address}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button
+                  <Button
+                    variant="cool"
+                    size="sm"
                     onClick={() => onNotify(actions.reviewRegistration(s.uid, 'verified', 'Documents visually verified'))}
-                    className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
                   >
                     Approve
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() =>
                       onNotify(actions.reviewRegistration(s.uid, 'needs_correction', 'Please re-upload clearer CNIC'))
                     }
-                    className="rounded-lg bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-200"
                   >
                     Request Correction
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
                     onClick={() => onNotify(actions.reviewRegistration(s.uid, 'rejected', 'Policy mismatch'))}
-                    className="rounded-lg bg-rose-100 px-3 py-1.5 text-xs font-medium text-rose-900 hover:bg-rose-200"
                   >
                     Reject
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
@@ -420,13 +450,13 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
 
       {tab === 'housing' && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-            <h3 className="text-base font-semibold text-slate-900">Atomic Bed Allocation & Checkout (F03)</h3>
+          <div className="space-y-4 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
+            <h3 className="text-base font-bold tracking-tight text-foreground">Atomic Bed Allocation &amp; Checkout</h3>
             <div className="grid gap-3 sm:grid-cols-3">
               <select
                 value={assignStudentUid}
                 onChange={(e) => setAssignStudentUid(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
               >
                 <option value="">Select Verified Student</option>
                 {students
@@ -440,7 +470,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
               <select
                 value={assignBedId}
                 onChange={(e) => setAssignBedId(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
               >
                 <option value="">Select Bed</option>
                 {beds.map((b) => (
@@ -449,105 +479,114 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
                   </option>
                 ))}
               </select>
-              <button
+              <Button
+                variant="cool"
+                size="sm"
                 onClick={() => {
                   if (!assignStudentUid || !assignBedId) return;
                   onNotify(actions.assignBed(hostel.id, assignStudentUid, assignBedId));
                 }}
-                className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-800"
               >
                 Assign Bed
-              </button>
+              </Button>
             </div>
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-border">
               {beds.map((b) => (
                 <div key={b.id} className="flex items-center justify-between py-2.5 text-sm">
                   <div>
-                    <span className="font-medium text-slate-900">Bed {b.label}</span>
-                    <span className="ml-2 text-xs text-slate-500">
+                    <span className="font-medium text-foreground">Bed {b.label}</span>
+                    <span className="ml-2 text-xs text-muted-foreground">
                       {b.status === 'occupied' ? `Occupied by ${studentName(b.studentUid)}` : b.status}
                     </span>
                   </div>
                   {b.status === 'occupied' && (
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => onNotify(actions.checkoutBed(hostel.id, b.id))}
-                      className="rounded bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200"
                     >
                       Check Out
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+          <div className="space-y-4 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
             <div className="flex items-center gap-2">
-              <Bike className="h-4 w-4 text-slate-600" />
-              <h3 className="text-base font-semibold text-slate-900">Student Vehicles & Gate Log (F04)</h3>
+              <Bike className="h-4 w-4 text-muted-foreground" />
+              <h3 className="text-base font-bold tracking-tight text-foreground">Student Vehicles &amp; Gate Log</h3>
             </div>
             <div className="space-y-2">
               {vehicles.map((v) => (
-                <div key={v.id} className="flex items-center justify-between rounded-lg border border-slate-200 p-3 text-xs">
+                <div
+                  key={v.id}
+                  className="flex items-center justify-between rounded-lg border border-border bg-muted/35 p-3 text-xs"
+                >
                   <div>
-                    <span className="font-semibold text-slate-900">{v.normalizedPlate}</span> · {v.type} ·{' '}
-                    {studentName(v.studentUid)}
-                    <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 font-medium">{v.status}</span>
+                    <span className="font-semibold text-foreground">{v.normalizedPlate}</span> · {v.type} ·{' '}
+                    <span className="text-muted-foreground">{studentName(v.studentUid)}</span>
+                    <span className="ml-2 rounded bg-secondary px-1.5 py-0.5 font-medium text-secondary-foreground">
+                      {v.status}
+                    </span>
                   </div>
                   {v.status === 'pending' && (
                     <div className="flex gap-1.5">
-                      <button
-                        onClick={() => onNotify(actions.reviewVehicle(v.id, 'approved'))}
-                        className="rounded bg-emerald-700 px-2 py-1 text-white"
-                      >
+                      <Button variant="cool" size="sm" onClick={() => onNotify(actions.reviewVehicle(v.id, 'approved'))}>
                         Approve
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
                         onClick={() => onNotify(actions.reviewVehicle(v.id, 'rejected'))}
-                        className="rounded bg-rose-100 px-2 py-1 text-rose-800"
                       >
                         Reject
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
               ))}
             </div>
 
-            <div className="border-t border-slate-200 pt-4">
-              <div className="mb-2 text-xs font-semibold uppercase text-slate-500">Gate Entry / Exit Check</div>
+            <div className="border-t border-border pt-4">
+              <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Gate Entry / Exit Check</div>
               <div className="flex gap-2">
                 <input
                   value={gatePlate}
                   onChange={(e) => setGatePlate(e.target.value)}
                   placeholder="Enter plate (e.g. LEA-22-4910)"
-                  className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                  className="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
                 />
-                <button
+                <Button
+                  variant="default"
+                  size="sm"
                   onClick={() => onNotify(actions.recordGateEvent(hostel.id, gatePlate, 'in'))}
-                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
                 >
                   Log IN
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => onNotify(actions.recordGateEvent(hostel.id, gatePlate, 'out'))}
-                  className="rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-medium text-slate-800"
                 >
                   Log OUT
-                </button>
+                </Button>
               </div>
               <div className="mt-3 space-y-1.5">
                 {gateEvents.slice(0, 4).map((g) => (
                   <div
                     key={g.id}
-                    className={`flex items-center justify-between rounded px-2.5 py-1.5 text-xs ${
-                      g.flaggedUnknown ? 'bg-rose-50 text-rose-800' : 'bg-slate-50 text-slate-700'
+                    className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs ${
+                      g.flaggedUnknown
+                        ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                        : 'bg-muted/60 text-foreground'
                     }`}
                   >
                     <span>
                       <strong>{g.plate}</strong> ({g.direction.toUpperCase()}) {g.flaggedUnknown && '— FLAGGED UNKNOWN'}
                     </span>
-                    <span>{g.observedAt}</span>
+                    <span className="text-muted-foreground">{g.observedAt}</span>
                   </div>
                 ))}
               </div>
@@ -558,10 +597,12 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
 
       {tab === 'billing' && (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">Monthly Invoice Batch (Idempotent Key)</h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="text-sm font-bold tracking-tight text-foreground">
+                Monthly Invoice Batch (Idempotent Key)
+              </h3>
+              <p className="text-xs text-muted-foreground">
                 Uses deterministic <code>rent_uid_period</code> key so re-running never double-bills.
               </p>
             </div>
@@ -570,62 +611,61 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
                 type="text"
                 value={billingPeriod}
                 onChange={(e) => setBillingPeriod(e.target.value)}
-                className="w-28 rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                className="w-28 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
               />
-              <button
+              <Button
+                variant="cool"
+                size="sm"
                 onClick={() => onNotify(actions.generateMonthlyInvoices(hostel.id, billingPeriod))}
-                className="rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
               >
                 Generate Invoices
-              </button>
+              </Button>
             </div>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-              <h3 className="text-base font-semibold text-slate-900">Payment Verification Queue (F05)</h3>
-              <p className="text-xs text-slate-500">
+            <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
+              <h3 className="text-base font-bold tracking-tight text-foreground">Payment Verification Queue</h3>
+              <p className="text-xs text-muted-foreground">
                 Student proof upload is evidence only; verifying posts balanced ledger entries and generates a serial
                 receipt.
               </p>
               {payments.map((p) => (
-                <div key={p.id} className="rounded-lg border border-slate-200 p-3 text-xs space-y-1.5">
+                <div key={p.id} className="space-y-1.5 rounded-lg border border-border bg-muted/35 p-3 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-semibold text-foreground">
                       {studentName(p.studentUid)} · {formatPkrFromMinor(p.amountMinor)}
                     </span>
                     <span
                       className={`rounded-full px-2 py-0.5 font-medium ${
                         p.state === 'verified'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
                           : p.state === 'submitted'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-slate-200 text-slate-700'
+                            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                            : 'bg-secondary text-secondary-foreground'
                       }`}
                     >
                       {p.state}
                     </span>
                   </div>
-                  <div className="text-slate-600">
+                  <div className="text-muted-foreground">
                     Ref: <code>{p.referenceKey}</code> · {p.method} · {p.proofNote}
                   </div>
-                  {p.receiptSerial && <div className="font-medium text-emerald-700">Receipt: {p.receiptSerial}</div>}
-                  <div className="pt-1 flex gap-2">
+                  {p.receiptSerial && (
+                    <div className="font-medium text-emerald-700 dark:text-emerald-400">
+                      Receipt: {p.receiptSerial}
+                    </div>
+                  )}
+                  <div className="flex gap-2 pt-1">
                     {p.state === 'submitted' && (
-                      <button
-                        onClick={() => onNotify(actions.verifyPayment(p.id))}
-                        className="rounded bg-emerald-700 px-2.5 py-1 font-medium text-white hover:bg-emerald-800"
-                      >
-                        Verify & Issue Receipt
-                      </button>
+                      <Button variant="cool" size="sm" onClick={() => onNotify(actions.verifyPayment(p.id))}>
+                        Verify &amp; Issue Receipt
+                      </Button>
                     )}
                     {p.state === 'verified' && (
-                      <button
-                        onClick={() => onNotify(actions.reversePayment(p.id))}
-                        className="rounded bg-rose-100 px-2.5 py-1 font-medium text-rose-800 hover:bg-rose-200"
-                      >
+                      <Button variant="destructive" size="sm" onClick={() => onNotify(actions.reversePayment(p.id))}>
                         Reverse Entry
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -633,15 +673,18 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
             </div>
 
             <div className="space-y-6">
-              <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-                <h3 className="text-base font-semibold text-slate-900">Invoices</h3>
+              <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
+                <h3 className="text-base font-bold tracking-tight text-foreground">Invoices</h3>
                 {invoices.map((inv) => (
-                  <div key={inv.id} className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-xs">
+                  <div
+                    key={inv.id}
+                    className="flex items-center justify-between rounded-lg border border-border bg-muted/45 p-3 text-xs"
+                  >
                     <div>
-                      <div className="font-semibold text-slate-900">
+                      <div className="font-semibold text-foreground">
                         {studentName(inv.studentUid)} — {inv.period}
                       </div>
-                      <div className="text-slate-600">
+                      <div className="text-muted-foreground">
                         Total: {formatPkrFromMinor(inv.totalMinor)} · Paid: {formatPkrFromMinor(inv.paidMinor)} ·
                         Balance: {formatPkrFromMinor(inv.totalMinor - inv.paidMinor)}
                       </div>
@@ -649,10 +692,10 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
                     <span
                       className={`rounded-full px-2.5 py-0.5 font-medium ${
                         inv.state === 'paid'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
                           : inv.state === 'partial'
-                            ? 'bg-sky-100 text-sky-800'
-                            : 'bg-amber-100 text-amber-800'
+                            ? 'bg-sky-500/15 text-sky-800 dark:text-sky-300'
+                            : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
                       }`}
                     >
                       {inv.state}
@@ -661,23 +704,29 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
                 ))}
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-                <h3 className="text-base font-semibold text-slate-900">Security Deposits (Separate Liability)</h3>
+              <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
+                <h3 className="text-base font-bold tracking-tight text-foreground">
+                  Security Deposits (Separate Liability)
+                </h3>
                 {deposits.map((d) => (
-                  <div key={d.studentUid} className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-xs">
+                  <div
+                    key={d.studentUid}
+                    className="flex items-center justify-between rounded-lg border border-border bg-muted/45 p-3 text-xs"
+                  >
                     <div>
-                      <div className="font-semibold text-slate-900">{studentName(d.studentUid)}</div>
-                      <div className="text-slate-600">
+                      <div className="font-semibold text-foreground">{studentName(d.studentUid)}</div>
+                      <div className="text-muted-foreground">
                         Held: {formatPkrFromMinor(d.heldMinor)} · Refunded: {formatPkrFromMinor(d.refundedMinor)}
                       </div>
                     </div>
                     {d.heldMinor > 0 && (
-                      <button
+                      <Button
+                        variant="outline"
+                        size="sm"
                         onClick={() => onNotify(actions.refundDeposit(hostel.id, d.studentUid, d.heldMinor))}
-                        className="rounded bg-indigo-700 px-2.5 py-1 font-medium text-white hover:bg-indigo-800"
                       >
                         Refund Full Deposit
-                      </button>
+                      </Button>
                     )}
                   </div>
                 ))}
@@ -689,9 +738,9 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
 
       {tab === 'mess' && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-            <h3 className="text-base font-semibold text-slate-900">One-Use Mess QR Redemption (F06)</h3>
-            <p className="text-xs text-slate-500">
+          <div className="space-y-4 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
+            <h3 className="text-base font-bold tracking-tight text-foreground">One-Use Mess QR Redemption</h3>
+            <p className="text-xs text-muted-foreground">
               Enter or click a token code to simulate mess staff scan. Atomic transaction ensures a token can only be
               redeemed once.
             </p>
@@ -700,46 +749,49 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
                 value={qrInput}
                 onChange={(e) => setQrInput(e.target.value)}
                 placeholder="e.g. MSK-QR-8841-D"
-                className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono"
+                className="flex-1 rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
               />
-              <button
+              <Button
+                variant="cool"
+                size="sm"
                 onClick={() => onNotify(actions.redeemMealToken(hostel.id, qrInput))}
-                className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800"
               >
-                Scan & Redeem
-              </button>
+                Scan &amp; Redeem
+              </Button>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-            <h3 className="text-base font-semibold text-slate-900">Issued Meal Tokens ({mealOrders.length})</h3>
+          <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
+            <h3 className="text-base font-bold tracking-tight text-foreground">
+              Issued Meal Tokens ({mealOrders.length})
+            </h3>
             {mealOrders.map((m: MealOrder) => (
-              <div key={m.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+              <div
+                key={m.id}
+                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/35 p-3"
+              >
                 <div className="flex items-center gap-3">
                   <QrCodeBadge value={m.tokenCode} size={56} />
                   <div className="text-xs">
-                    <div className="font-mono font-semibold text-slate-900">{m.tokenCode}</div>
-                    <div className="text-slate-600">
+                    <div className="font-mono font-semibold text-foreground">{m.tokenCode}</div>
+                    <div className="text-muted-foreground">
                       {studentName(m.studentUid)} · {m.slot} ({m.entitlementSource})
                     </div>
-                    <div className="text-slate-500">
+                    <div className="text-muted-foreground">
                       {m.state === 'redeemed' ? `Redeemed ${m.redeemedAt}` : 'Ready for scan'}
                     </div>
                   </div>
                 </div>
-                <button
+                <Button
+                  variant={m.state === 'redeemed' ? 'outline' : 'cool'}
+                  size="sm"
                   onClick={() => {
                     setQrInput(m.tokenCode);
                     onNotify(actions.redeemMealToken(hostel.id, m.tokenCode));
                   }}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
-                    m.state === 'redeemed'
-                      ? 'bg-slate-100 text-slate-500'
-                      : 'bg-emerald-700 text-white hover:bg-emerald-800'
-                  }`}
                 >
                   {m.state === 'redeemed' ? 'Test Replay' : 'Redeem'}
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -748,82 +800,89 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
 
       {tab === 'requests' && (
         <div className="grid gap-6 lg:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 lg:col-span-2">
-            <h3 className="text-base font-semibold text-slate-900">Student Requests & Complaints Queue (F07)</h3>
+          <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm lg:col-span-2">
+            <h3 className="text-base font-bold tracking-tight text-foreground">
+              Student Requests &amp; Complaints Queue
+            </h3>
             {requests.map((r) => (
-              <div key={r.id} className="rounded-lg border border-slate-200 p-4 text-xs space-y-2">
+              <div key={r.id} className="space-y-2 rounded-lg border border-border bg-muted/35 p-4 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold uppercase text-slate-700">
+                    <span className="rounded bg-secondary px-2 py-0.5 font-semibold uppercase text-secondary-foreground">
                       {r.type.replace('_', ' ')}
                     </span>
-                    <span className="font-semibold text-slate-900 text-sm">{r.title}</span>
+                    <span className="text-sm font-semibold text-foreground">{r.title}</span>
                     {r.confidential && (
-                      <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 font-medium text-amber-900">
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-2 py-0.5 font-medium text-amber-800 dark:text-amber-300">
                         <AlertCircle className="h-3 w-3" /> Confidential (Owner Only)
                       </span>
                     )}
                   </div>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-800 ring-1 ring-emerald-200">
+                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 font-medium text-emerald-800 dark:text-emerald-300">
                     {r.status} · v{r.version}
                   </span>
                 </div>
-                <div className="text-slate-600">
-                  From: {studentName(r.studentUid)} {r.roomId ? `· Room ${rooms.find((rm) => rm.id === r.roomId)?.number ?? ''}` : ''}
+                <div className="text-muted-foreground">
+                  From: {studentName(r.studentUid)}{' '}
+                  {r.roomId ? `· Room ${rooms.find((rm) => rm.id === r.roomId)?.number ?? ''}` : ''}
                 </div>
-                <p className="text-slate-700">{r.details}</p>
+                <p className="text-foreground/90">{r.details}</p>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <button
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => onNotify(actions.transitionRequest(r.id, 'in_review', 'Reviewed by owner'))}
-                    className="rounded bg-slate-100 px-2.5 py-1 font-medium text-slate-800 hover:bg-slate-200"
                   >
                     Mark In Review
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="cool"
+                    size="sm"
                     onClick={() =>
                       onNotify(actions.transitionRequest(r.id, 'resolved', 'Issue addressed and verified'))
                     }
-                    className="rounded bg-emerald-700 px-2.5 py-1 font-medium text-white hover:bg-emerald-800"
                   >
                     Resolve
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
                     onClick={() => onNotify(actions.transitionRequest(r.id, 'rejected', 'Does not meet hostel policy'))}
-                    className="rounded bg-rose-100 px-2.5 py-1 font-medium text-rose-800 hover:bg-rose-200"
                   >
                     Reject
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-            <h3 className="text-base font-semibold text-slate-900">Publish Announcement (F08)</h3>
+          <div className="space-y-4 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
+            <h3 className="text-base font-bold tracking-tight text-foreground">Publish Announcement</h3>
             <input
               value={announcementTitle}
               onChange={(e) => setAnnouncementTitle(e.target.value)}
               placeholder="Announcement title"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
             <textarea
               value={announcementBody}
               onChange={(e) => setAnnouncementBody(e.target.value)}
               rows={3}
               placeholder="Message for hostel residents..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
-            <button
+            <Button
+              variant="cool"
               onClick={() => {
                 if (!announcementTitle.trim()) return;
                 onNotify(actions.publishAnnouncement(hostel.id, announcementTitle, announcementBody));
                 setAnnouncementTitle('');
                 setAnnouncementBody('');
               }}
-              className="w-full rounded-lg bg-emerald-700 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-800"
+              className="w-full"
             >
               Publish to Inbox
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -831,33 +890,33 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
       {tab === 'finance' && (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-xs text-slate-500">Accrual Revenue</div>
-              <div className="mt-1 text-lg font-bold text-slate-900">
+            <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+              <div className="text-xs text-muted-foreground">Accrual Revenue</div>
+              <div className="mt-1 text-lg font-bold text-foreground">
                 {formatPkrFromMinor(financeSummary.accrualRevenueMinor)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-xs text-slate-500">Operating & Payroll Exp.</div>
-              <div className="mt-1 text-lg font-bold text-rose-700">
+            <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+              <div className="text-xs text-muted-foreground">Operating &amp; Payroll Exp.</div>
+              <div className="mt-1 text-lg font-bold text-rose-600 dark:text-rose-400">
                 {formatPkrFromMinor(financeSummary.totalExpensesMinor)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-xs text-slate-500">Accrual Operating Profit</div>
-              <div className="mt-1 text-lg font-bold text-emerald-700">
+            <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+              <div className="text-xs text-muted-foreground">Accrual Operating Profit</div>
+              <div className="mt-1 text-lg font-bold text-emerald-700 dark:text-emerald-400">
                 {formatPkrFromMinor(financeSummary.accrualProfitMinor)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-xs text-slate-500">Cash Net Flow</div>
-              <div className="mt-1 text-lg font-bold text-sky-700">
+            <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+              <div className="text-xs text-muted-foreground">Cash Net Flow</div>
+              <div className="mt-1 text-lg font-bold text-sky-700 dark:text-sky-400">
                 {formatPkrFromMinor(financeSummary.cashNetMinor)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-xs text-slate-500">Ledger Integrity</div>
-              <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-emerald-700">
+            <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+              <div className="text-xs text-muted-foreground">Ledger Integrity</div>
+              <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="h-4 w-4" />
                 {financeSummary.isBalanced ? 'Balanced (Dr = Cr)' : 'MISMATCH'}
               </div>
@@ -865,32 +924,36 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+            <div className="space-y-4 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
               <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-slate-600" />
-                <h3 className="text-base font-semibold text-slate-900">Staff & Payroll Run (F09)</h3>
+                <Users className="h-4 w-4 text-muted-foreground" />
+                <h3 className="text-base font-bold tracking-tight text-foreground">Staff &amp; Payroll Run</h3>
               </div>
               {staff.map((st) => (
-                <div key={st.id} className="flex items-center justify-between rounded-lg border border-slate-200 p-3 text-xs">
+                <div
+                  key={st.id}
+                  className="flex items-center justify-between rounded-lg border border-border bg-muted/35 p-3 text-xs"
+                >
                   <div>
-                    <div className="font-semibold text-slate-900">
+                    <div className="font-semibold text-foreground">
                       {st.name} ({st.role.replace('_', ' ')})
                     </div>
-                    <div className="text-slate-600">
+                    <div className="text-muted-foreground">
                       Salary: {formatPkrFromMinor(st.salaryMinor)} · Last Paid: {st.lastPaidPeriod ?? 'None'}
                     </div>
                   </div>
-                  <button
+                  <Button
+                    variant="default"
+                    size="sm"
                     onClick={() => onNotify(actions.payStaffSalary(hostel.id, st.id, '2026-12'))}
-                    className="rounded-lg bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-slate-800"
                   >
                     Pay Dec 2026
-                  </button>
+                  </Button>
                 </div>
               ))}
 
-              <div className="border-t border-slate-200 pt-4 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase text-slate-500">
+              <div className="space-y-2 border-t border-border pt-4">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase text-muted-foreground">
                   <CreditCard className="h-3.5 w-3.5" /> Record Hostel Expense
                 </div>
                 <div className="flex gap-2">
@@ -898,16 +961,18 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
                     value={expenseDesc}
                     onChange={(e) => setExpenseDesc(e.target.value)}
                     placeholder="Description (e.g. Water tanker)"
-                    className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                    className="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
                   />
                   <input
                     value={expensePkr}
                     onChange={(e) => setExpensePkr(e.target.value)}
                     placeholder="PKR"
                     type="number"
-                    className="w-24 rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                    className="w-24 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
                   />
-                  <button
+                  <Button
+                    variant="cool"
+                    size="sm"
                     onClick={() => {
                       const val = Number(expensePkr);
                       if (!expenseDesc.trim() || !val) return;
@@ -915,29 +980,28 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({ hostel, state, onNot
                       setExpenseDesc('');
                       setExpensePkr('');
                     }}
-                    className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white"
                   >
                     Post
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+            <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
               <div className="flex items-center gap-2">
-                <FileCheck2 className="h-4 w-4 text-slate-600" />
-                <h3 className="text-base font-semibold text-slate-900">Immutable Balanced Ledger (Arch §8)</h3>
+                <FileCheck2 className="h-4 w-4 text-muted-foreground" />
+                <h3 className="text-base font-bold tracking-tight text-foreground">Immutable Balanced Ledger</h3>
               </div>
               <div className="max-h-96 space-y-2 overflow-y-auto pr-1">
                 {ledger.map((entry) => (
-                  <div key={entry.id} className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-                    <div className="flex items-center justify-between font-semibold text-slate-900">
+                  <div key={entry.id} className="rounded-lg border border-border bg-muted/45 p-3 text-xs">
+                    <div className="flex items-center justify-between font-semibold text-foreground">
                       <span>{entry.description}</span>
-                      <span className="text-slate-500">{entry.effectiveAt}</span>
+                      <span className="text-muted-foreground">{entry.effectiveAt}</span>
                     </div>
-                    <div className="mt-1.5 space-y-0.5 text-slate-600">
+                    <div className="mt-1.5 space-y-0.5 text-muted-foreground">
                       {entry.postings.map((p, idx) => (
-                        <div key={idx} className="flex justify-between">
+                        <div key={idx} className="flex justify-between font-mono">
                           <span>{p.account}</span>
                           <span>
                             {p.debitMinor > 0 ? `Dr ${formatPkrFromMinor(p.debitMinor)}` : ''}

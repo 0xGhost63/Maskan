@@ -178,7 +178,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
           <ClipboardList className="h-6 w-6" />
         </div>
-        <h2 className="text-lg font-bold text-slate-900">Phase 6: Requests, Rules &amp; Alerts</h2>
+        <h2 className="text-lg font-bold text-slate-900">Requests, Rules &amp; Alerts</h2>
         <p className="text-sm text-slate-600">
           Sign in with your verified Google account to submit or review leave/guest permissions, room-linked
           complaints, confidential staff reports, hostel rules acknowledgements, and announcements.
@@ -202,13 +202,13 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
           No Hostel Selected Yet
         </div>
         <p className="text-sm text-amber-900/80">
-          Provision a hostel or redeem an invite in Phase 1 before using Phase 6 Requests &amp; Notices.
+          Provision a hostel or redeem an invite in Hostel Setup before using Requests &amp; Notices.
         </p>
         <button
           onClick={onGoToPhase1}
           className="rounded-lg bg-amber-800 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-900"
         >
-          Go to Phase 1 (Firebase Setup)
+          Go to Hostel Setup
         </button>
       </div>
     );
@@ -225,13 +225,13 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
         <p className="text-sm text-amber-900/85">
           Your membership for <strong>{fb.activeHostel.name}</strong> is{' '}
           <span className="font-mono font-bold uppercase">{fb.ownMemberStatus || 'pending'}</span>. Complete
-          Phase 2 verification before submitting requests or acknowledging hostel rules.
+          identity verification before submitting requests or acknowledging hostel rules.
         </p>
         <button
           onClick={onGoToPhase2}
           className="rounded-lg bg-amber-800 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-900"
         >
-          Go to Phase 2 (Identity &amp; Onboarding)
+          Go to Resident Onboarding
         </button>
       </div>
     );
@@ -249,7 +249,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <span className="rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-bold uppercase text-emerald-800">
-              Phase 6 · Live Firestore
+              Requests &amp; Notices
             </span>
             <h2 className="text-base font-bold text-slate-900">
               {fb.activeHostel.name} — Requests, Rules &amp; Durable Inbox

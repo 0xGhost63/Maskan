@@ -520,7 +520,7 @@
       "type": "object",
       "properties": {
         "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "sourceType": { "type": "string", "enum": ["invoice", "fine", "waiver", "payment", "deposit", "reversal"] },
+        "sourceType": { "type": "string", "enum": ["invoice", "fine", "waiver", "payment", "deposit", "payroll", "expense", "reversal"] },
         "sourceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "description": { "type": "string", "minLength": 2, "maxLength": 200 },
         "currency": { "type": "string", "enum": ["PKR"] },
@@ -771,6 +771,350 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["hostelId", "uid", "type", "title", "resourceRef", "read", "createdAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Hostel employee job schedule, salary in integer paisa, and delegated permissions (Phase 7).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "jobRole": { "type": "string", "enum": ["manager", "accountant", "gate_staff", "mess_staff", "cleaning_staff", "maintenance"] },
+        "salaryMinor": { "type": "integer" },
+        "schedule": { "type": "string", "enum": ["monthly", "biweekly"] },
+        "delegatedPermissions": { "type": "array" },
+        "startDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "endDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "status": { "type": "string", "enum": ["active", "terminated"] },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "displayName", "jobRole", "salaryMinor", "schedule", "delegatedPermissions", "startDate", "status", "actorUid", "createdAt", "updatedAt"]
+    },
+    "StaffPrivate": {
+      "title": "StaffPrivate",
+      "description": "Restricted staff identity, contact, and bank payout details (Phase 7).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "cnicMasked": { "type": "string", "minLength": 5, "maxLength": 24 },
+        "bankIbanMasked": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "staffId", "phone", "cnicMasked", "createdAt", "updatedAt"]
+    },
+    "PayrollRun": {
+      "title": "PayrollRun",
+      "description": "Deterministic per-employee-period salary obligation and manual payout lock (Phase 7).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "jobRole": { "type": "string", "maxLength": 40 },
+        "period": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "salaryMinor": { "type": "integer" },
+        "state": { "type": "string", "enum": ["draft", "approved", "rejected", "paid", "reversed"] },
+        "payoutRef": { "type": "string", "maxLength": 64 },
+        "payoutMethod": { "type": "string", "enum": ["cash", "bank_transfer_manual"] },
+        "approvedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paidByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ledgerAccrualId": { "type": "string", "maxLength": 128 },
+        "ledgerPayoutId": { "type": "string", "maxLength": 128 },
+        "rejectionReason": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "staffId", "staffName", "jobRole", "period", "salaryMinor", "state", "createdAt", "updatedAt"]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "Operating expense record linked to balanced ledger entry with reversal support (Phase 7).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["utilities", "maintenance", "mess_supplies", "cleaning", "security", "other"] },
+        "vendor": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "incurredDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "amountMinor": { "type": "integer" },
+        "proofNote": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "referenceKey": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9_\\-]+$" },
+        "state": { "type": "string", "enum": ["approved", "reversed"] },
+        "ledgerEntryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reversalLedgerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reversalReason": { "type": "string", "maxLength": 200 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "category", "vendor", "description", "incurredDate", "amountMinor", "proofNote", "referenceKey", "state", "ledgerEntryId", "actorUid", "createdAt", "updatedAt"]
+    },
+    "FinanceReportSnapshot": {
+      "title": "FinanceReportSnapshot",
+      "description": "Reconciled accrual vs cash basis financial report snapshot excluding held deposits from profit (Phase 7).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "period": { "type": "string", "maxLength": 16 },
+        "accrualRevenueMinor": { "type": "integer" },
+        "accrualExpenseMinor": { "type": "integer" },
+        "operatingProfitMinor": { "type": "integer" },
+        "cashInflowMinor": { "type": "integer" },
+        "cashOutflowMinor": { "type": "integer" },
+        "cashNetFlowMinor": { "type": "integer" },
+        "receivableMinor": { "type": "integer" },
+        "depositLiabilityMinor": { "type": "integer" },
+        "registerCashMinor": { "type": "integer" },
+        "discrepancyMinor": { "type": "integer" },
+        "reconciliationState": { "type": "string", "enum": ["matched", "discrepancy"] },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "computedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "period", "accrualRevenueMinor", "accrualExpenseMinor", "operatingProfitMinor", "cashInflowMinor", "cashOutflowMinor", "cashNetFlowMinor", "receivableMinor", "depositLiabilityMinor", "registerCashMinor", "discrepancyMinor", "reconciliationState", "actorUid", "computedAt"]
+    },
+    "PlatformAccessGrant": {
+      "title": "PlatformAccessGrant",
+      "description": "Scoped support grant requiring independent approver (Phase 7 F15).",
+      "type": "object",
+      "properties": {
+        "caseId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "targetHostelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "purpose": { "type": "string", "minLength": 4, "maxLength": 200 },
+        "requestedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "approvedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["pending_approval", "active", "revoked"] },
+        "expiresAtIso": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["caseId", "targetHostelId", "purpose", "requestedByUid", "status", "expiresAtIso", "createdAt", "updatedAt"]
+    },
+    "AiConfig": {
+      "title": "AiConfig",
+      "description": "Tenant-level AI opt-in flag and monthly token budget cap (Phase 8).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "enabled": { "type": "boolean" },
+        "monthlyTokenBudget": { "type": "integer" },
+        "usedTokensCurrentMonth": { "type": "integer" },
+        "budgetPeriod": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "enabled", "monthlyTokenBudget", "usedTokensCurrentMonth", "budgetPeriod", "updatedByUid", "updatedAt"]
+    },
+    "AiInsight": {
+      "title": "AiInsight",
+      "description": "Read-only financial analysis grounded to canonical FinanceReportSnapshot figures (Phase 8).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "period": { "type": "string", "maxLength": 16 },
+        "sourceReportId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "providerMode": { "type": "string", "enum": ["mock_ai", "deterministic_fallback"] },
+        "modelVersion": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "summaryText": { "type": "string", "minLength": 4, "maxLength": 1500 },
+        "observations": { "type": "array", "items": { "type": "string" } },
+        "suggestions": { "type": "array", "items": { "type": "object" } },
+        "caveats": { "type": "array", "items": { "type": "string" } },
+        "citedRevenueMinor": { "type": "integer" },
+        "citedExpenseMinor": { "type": "integer" },
+        "citedProfitMinor": { "type": "integer" },
+        "citedDepositLiabilityMinor": { "type": "integer" },
+        "tokensUsed": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending_review", "accepted", "ignored"] },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reviewedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "period", "sourceReportId", "providerMode", "modelVersion", "summaryText", "observations", "suggestions", "caveats", "citedRevenueMinor", "citedExpenseMinor", "citedProfitMinor", "citedDepositLiabilityMinor", "tokensUsed", "status", "actorUid", "createdAt", "updatedAt"]
+    },
+    "PlatformAiPolicy": {
+      "title": "PlatformAiPolicy",
+      "description": "Server/admin enforced global AI kill-switch policy (Phase 8 F15).",
+      "type": "object",
+      "properties": {
+        "killSwitchActive": { "type": "boolean" },
+        "reason": { "type": "string", "maxLength": 200 },
+        "activeModelVersion": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["killSwitchActive", "reason", "activeModelVersion", "updatedByUid", "updatedAt"]
+    },
+    "PlatformAiTelemetry": {
+      "title": "PlatformAiTelemetry",
+      "description": "Redacted platform AI adapter operational metrics without PII or prompts (Phase 8 F15).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "modelVersion": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "providerMode": { "type": "string", "enum": ["mock_ai", "deterministic_fallback"] },
+        "outcome": { "type": "string", "enum": ["success", "fallback", "rejected_mismatch", "blocked_budget", "blocked_killswitch"] },
+        "latencyMs": { "type": "integer" },
+        "tokenEstimate": { "type": "integer" },
+        "estimatedCostMicrosUsd": { "type": "integer" },
+        "recordedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "modelVersion", "providerMode", "outcome", "latencyMs", "tokenEstimate", "estimatedCostMicrosUsd", "recordedAt"]
+    },
+    "ChatConversation": {
+      "title": "ChatConversation",
+      "description": "Same-hostel member-only 1:1 or group conversation (Phase 8 F11).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": { "type": "string", "enum": ["direct", "group"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "directKey": { "type": "string", "maxLength": 200 },
+        "memberUids": { "type": "array", "items": { "type": "string" } },
+        "memberNames": { "type": "object" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lastMessagePreview": { "type": "string", "maxLength": 140 },
+        "lastSenderUid": { "type": "string", "maxLength": 128 },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "type", "title", "memberUids", "createdByUid", "status", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Text-only deduplicated chat message within a conversation (Phase 8 F11).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "clientRequestId": { "type": "string", "minLength": 4, "maxLength": 96 },
+        "moderationState": { "type": "string", "enum": ["visible", "reported", "hidden"] },
+        "reportedByUid": { "type": "string", "maxLength": 128 },
+        "moderatedByUid": { "type": "string", "maxLength": 128 },
+        "sentAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "conversationId", "senderUid", "senderDisplayName", "text", "clientRequestId", "moderationState", "sentAt"]
+    },
+    "ChatBlock": {
+      "title": "ChatBlock",
+      "description": "Private user block entry enforced at message send boundary (Phase 8 F11).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "blockerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "blockedUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "blockedDisplayName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "blockerUid", "blockedUid", "createdAt"]
+    },
+    "ChatReport": {
+      "title": "ChatReport",
+      "description": "Restricted chat moderation report exposing only the reported snippet to moderators (Phase 8 F11).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "messageId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reporterUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reportedSenderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reportedTextSnapshot": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "reason": { "type": "string", "enum": ["harassment", "spam", "scam", "inappropriate", "other"] },
+        "details": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["open", "reviewed_hidden", "dismissed"] },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "moderationNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "conversationId", "messageId", "reporterUid", "reportedSenderUid", "reportedTextSnapshot", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "PropertyAsset": {
+      "title": "PropertyAsset",
+      "description": "Whole-hostel/building/room photo, glTF 3D asset, or parametric layout with meshToRoomMap (Phase 9 F12).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "assetType": { "type": "string", "enum": ["whole_hostel_photo", "building_photo", "room_photo", "gltf_scene", "parametric_layout"] },
+        "buildingId": { "type": "string", "maxLength": 128 },
+        "roomId": { "type": "string", "maxLength": 128 },
+        "uploadIntentId": { "type": "string", "maxLength": 128 },
+        "storagePath": { "type": "string", "minLength": 5, "maxLength": 260 },
+        "meshToRoomMap": { "type": "object" },
+        "publicationState": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "version": { "type": "integer" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "title", "assetType", "storagePath", "meshToRoomMap", "publicationState", "version", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "SafetyWindow": {
+      "title": "SafetyWindow",
+      "description": "Documented optional evening/curfew safety check-in window configured by hostel owner (Phase 9 F13).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "cutoffTimeLocal": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "graceMinutes": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "title", "cutoffTimeLocal", "graceMinutes", "active", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "SafetyConsent": {
+      "title": "SafetyConsent",
+      "description": "Voluntary revocable student safety check-in consent without continuous GPS tracking (Phase 9 F13).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "optedIn": { "type": "boolean" },
+        "allowOneTimeConfirm": { "type": "boolean" },
+        "consentVersion": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "expiresAtIso": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "studentUid", "optedIn", "allowOneTimeConfirm", "consentVersion", "expiresAtIso", "updatedAt"]
+    },
+    "SafetyCheckIn": {
+      "title": "SafetyCheckIn",
+      "description": "Deterministic safety check-in event storing confirmed/unknown/overdue/excused_leave without location trace history (Phase 9 F13).",
+      "type": "object",
+      "properties": {
+        "hostelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "windowId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "localDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "status": { "type": "string", "enum": ["confirmed", "unknown", "overdue", "excused_leave"] },
+        "method": { "type": "string", "enum": ["app_manual", "gate_event", "one_time_confirm", "evaluator"] },
+        "consentVersion": { "type": "string", "maxLength": 32 },
+        "expiresAtIso": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "reminderTriggered": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostelId", "studentUid", "studentDisplayName", "windowId", "localDate", "status", "method", "consentVersion", "expiresAtIso", "reminderTriggered", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -921,6 +1265,78 @@
     "/hostels/{hid}/notifications/{uid}/items/{itemId}": {
       "schema": { "$ref": "#/entities/NotificationItem" },
       "description": "Durable user notification inbox items (Phase 6)."
+    },
+    "/hostels/{hid}/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Hostel staff profiles, job roles, salary schedules, and termination status (Phase 7)."
+    },
+    "/hostels/{hid}/staffPrivate/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffPrivate" },
+      "description": "Restricted staff identity and bank details (Phase 7)."
+    },
+    "/hostels/{hid}/payroll/{payrollId}": {
+      "schema": { "$ref": "#/entities/PayrollRun" },
+      "description": "Deterministic per-employee-period salary obligations and payouts (Phase 7)."
+    },
+    "/hostels/{hid}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Operating expenses linked to balanced ledger entries (Phase 7)."
+    },
+    "/hostels/{hid}/financeReports/{reportId}": {
+      "schema": { "$ref": "#/entities/FinanceReportSnapshot" },
+      "description": "Accrual vs cash basis finance report snapshots and reconciliation checks (Phase 7)."
+    },
+    "/platformAccessGrants/{grantId}": {
+      "schema": { "$ref": "#/entities/PlatformAccessGrant" },
+      "description": "Platform operations support grants requiring independent approver (Phase 7 F15)."
+    },
+    "/hostels/{hid}/aiConfigs/{configId}": {
+      "schema": { "$ref": "#/entities/AiConfig" },
+      "description": "Tenant AI opt-in and monthly token cap settings (Phase 8)."
+    },
+    "/hostels/{hid}/aiInsights/{insightId}": {
+      "schema": { "$ref": "#/entities/AiInsight" },
+      "description": "Read-only verified AI financial insights anchored to FinanceReportSnapshot (Phase 8)."
+    },
+    "/platformAiPolicy/{policyId}": {
+      "schema": { "$ref": "#/entities/PlatformAiPolicy" },
+      "description": "Platform admin AI kill-switch policy (Phase 8 F15)."
+    },
+    "/platformAiTelemetry/{telemetryId}": {
+      "schema": { "$ref": "#/entities/PlatformAiTelemetry" },
+      "description": "Redacted AI request, latency, fallback, and cost telemetry (Phase 8 F15)."
+    },
+    "/hostels/{hid}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/ChatConversation" },
+      "description": "Same-hostel member-only 1:1 and group conversations (Phase 8 F11)."
+    },
+    "/hostels/{hid}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Member-scoped chat messages with deduplication and moderation status (Phase 8 F11)."
+    },
+    "/hostels/{hid}/blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/ChatBlock" },
+      "description": "Private user block records enforced in chat rules (Phase 8 F11)."
+    },
+    "/hostels/{hid}/chatReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ChatReport" },
+      "description": "Audited chat abuse reports visible to moderators only for reported snippets (Phase 8 F11)."
+    },
+    "/hostels/{hid}/properties/{assetId}": {
+      "schema": { "$ref": "#/entities/PropertyAsset" },
+      "description": "Whole-hostel photos, 3D glTF assets, and sanitized meshToRoomMap layouts (Phase 9 F12)."
+    },
+    "/hostels/{hid}/safetyWindows/{windowId}": {
+      "schema": { "$ref": "#/entities/SafetyWindow" },
+      "description": "Documented voluntary safety check-in windows (Phase 9 F13)."
+    },
+    "/hostels/{hid}/safetyConsents/{uid}": {
+      "schema": { "$ref": "#/entities/SafetyConsent" },
+      "description": "Revocable student safety check-in consent with expiry (Phase 9 F13)."
+    },
+    "/hostels/{hid}/checkIns/{eventId}": {
+      "schema": { "$ref": "#/entities/SafetyCheckIn" },
+      "description": "Deterministic safety check-in status records without location history (Phase 9 F13)."
     },
     "/hostels/{hid}/uploadIntents/{uploadId}": {
       "schema": { "$ref": "#/entities/UploadIntent" },

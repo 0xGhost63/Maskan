@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Activity, KeyRound, Lock, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Button } from '@/components/ui/liquid-glass-button';
 import { MaskanState } from '../data/seedData';
 import { CommandResult } from '../hooks/useMaskanStore';
 
@@ -18,100 +19,112 @@ export const DeveloperConsole: React.FC<DeveloperConsoleProps> = ({ state, onNot
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-xs text-indigo-950">
-        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" />
+      <div className="flex items-start gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-4 text-xs text-foreground">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
         <div>
-          <strong>Restricted Platform Boundary (§1I & §7A):</strong> Platform developers and SREs see only redacted
-          aggregates, job errors, support grants, and audit trails. Student CNICs, private chats, and raw financial ledger
-          rows are blocked at the server boundary.
+          <strong>Restricted Platform Boundary:</strong> Platform operators see only redacted tenant aggregates, job
+          diagnostics, support grants, and audit trails. Student CNICs, private notes, and raw financial ledger entries
+          remain blocked at the boundary.
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">Registered Hostels</div>
-          <div className="mt-1 text-2xl font-bold text-slate-900">{state.hostels.length}</div>
+        <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+          <div className="text-xs text-muted-foreground">Registered Hostels</div>
+          <div className="mt-1 text-2xl font-bold text-foreground">{state.hostels.length}</div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">Active Residents (Aggregate)</div>
-          <div className="mt-1 text-2xl font-bold text-emerald-700">
+        <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+          <div className="text-xs text-muted-foreground">Active Residents (Aggregate)</div>
+          <div className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
             {state.students.filter((s) => s.registrationState === 'verified').length}
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">Failed Background Jobs</div>
-          <div className="mt-1 text-2xl font-bold text-rose-600">
+        <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+          <div className="text-xs text-muted-foreground">Failed Background Jobs</div>
+          <div className="mt-1 text-2xl font-bold text-rose-600 dark:text-rose-400">
             {state.jobs.filter((j) => j.status === 'failed').length}
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">Audit Events</div>
-          <div className="mt-1 text-2xl font-bold text-slate-900">{state.platformAudit.length}</div>
+        <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
+          <div className="text-xs text-muted-foreground">Audit Events</div>
+          <div className="mt-1 text-2xl font-bold text-foreground">{state.platformAudit.length}</div>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-slate-900">Tenant Lifecycle Operations</h3>
+        <div className="space-y-4 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base font-bold tracking-tight text-foreground">Tenant Lifecycle Operations</h3>
             <input
               value={suspendReason}
               onChange={(e) => setSuspendReason(e.target.value)}
               placeholder="Reason code"
-              className="w-40 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-mono"
+              className="w-40 rounded-lg border border-border bg-background px-2.5 py-1 font-mono text-xs text-foreground"
             />
           </div>
           {state.hostels.map((h) => {
             const count = state.students.filter((s) => s.hostelId === h.id).length;
             return (
-              <div key={h.id} className="flex items-center justify-between rounded-lg border border-slate-200 p-3 text-xs">
+              <div
+                key={h.id}
+                className="flex items-center justify-between rounded-lg border border-border bg-muted/35 p-3 text-xs"
+              >
                 <div>
-                  <div className="font-semibold text-slate-900">
-                    {h.name} <span className="font-mono text-slate-500">({h.id})</span>
+                  <div className="font-semibold text-foreground">
+                    {h.name} <span className="font-mono text-muted-foreground">({h.id})</span>
                   </div>
-                  <div className="text-slate-600">
+                  <div className="text-muted-foreground">
                     {h.city} · Residents: {count} · Status:{' '}
-                    <strong className={h.status === 'active' ? 'text-emerald-700' : 'text-rose-700'}>{h.status}</strong>
+                    <strong
+                      className={
+                        h.status === 'active'
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-rose-700 dark:text-rose-400'
+                      }
+                    >
+                      {h.status}
+                    </strong>
                   </div>
                 </div>
-                <button
+                <Button
+                  variant={h.status === 'active' ? 'destructive' : 'cool'}
+                  size="sm"
                   onClick={() => onNotify(actions.toggleHostelStatus(h.id, suspendReason))}
-                  className={`rounded-lg px-3 py-1.5 font-medium ${
-                    h.status === 'active'
-                      ? 'bg-rose-100 text-rose-800 hover:bg-rose-200'
-                      : 'bg-emerald-700 text-white hover:bg-emerald-800'
-                  }`}
                 >
                   {h.status === 'active' ? 'Suspend' : 'Resume'}
-                </button>
+                </Button>
               </div>
             );
           })}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+        <div className="space-y-4 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
           <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-slate-700" />
-            <h3 className="text-base font-semibold text-slate-900">Redacted Job Diagnostics & Recovery</h3>
+            <Activity className="h-4 w-4 text-muted-foreground" />
+            <h3 className="text-base font-bold tracking-tight text-foreground">
+              Redacted Job Diagnostics &amp; Recovery
+            </h3>
           </div>
           {state.jobs.map((job) => (
-            <div key={job.id} className="flex items-center justify-between rounded-lg border border-slate-200 p-3 text-xs">
+            <div
+              key={job.id}
+              className="flex items-center justify-between rounded-lg border border-border bg-muted/35 p-3 text-xs"
+            >
               <div>
-                <div className="font-semibold text-slate-900">{job.name}</div>
-                <div className="text-slate-600">
+                <div className="font-semibold text-foreground">{job.name}</div>
+                <div className="text-muted-foreground">
                   Tenant: <code>{job.hostelId}</code> · Attempts: {job.attempts} · {job.lastRunAt}
                 </div>
-                {job.redactedError && <div className="mt-1 font-mono text-rose-700">{job.redactedError}</div>}
+                {job.redactedError && (
+                  <div className="mt-1 font-mono text-rose-700 dark:text-rose-400">{job.redactedError}</div>
+                )}
               </div>
               {job.status === 'failed' ? (
-                <button
-                  onClick={() => onNotify(actions.retryJob(job.id))}
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-slate-800"
-                >
+                <Button variant="default" size="sm" onClick={() => onNotify(actions.retryJob(job.id))}>
                   <RefreshCw className="h-3 w-3" /> Retry
-                </button>
+                </Button>
               ) : (
-                <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
                   <ShieldCheck className="h-3.5 w-3.5" /> Healthy
                 </span>
               )}
@@ -119,63 +132,71 @@ export const DeveloperConsole: React.FC<DeveloperConsoleProps> = ({ state, onNot
           ))}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+        <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
           <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-slate-700" />
-            <h3 className="text-base font-semibold text-slate-900">Scoped Support Access Grants (Dual-Control)</h3>
+            <KeyRound className="h-4 w-4 text-muted-foreground" />
+            <h3 className="text-base font-bold tracking-tight text-foreground">
+              Scoped Support Access Grants (Dual-Control)
+            </h3>
           </div>
           {state.supportGrants.map((g) => (
-            <div key={g.id} className="rounded-lg border border-slate-200 p-3 text-xs space-y-2">
-              <div className="flex justify-between font-semibold text-slate-900">
+            <div key={g.id} className="space-y-2 rounded-lg border border-border bg-muted/35 p-3 text-xs">
+              <div className="flex justify-between font-semibold text-foreground">
                 <span>
                   {g.caseId} · {g.requestedBy}
                 </span>
-                <span className="uppercase text-indigo-700">{g.status.replace('_', ' ')}</span>
+                <span className="uppercase text-indigo-600 dark:text-indigo-400">{g.status.replace('_', ' ')}</span>
               </div>
-              <div className="text-slate-600">{g.purpose}</div>
-              <div className="text-slate-500">Expires: {g.expiresAt}</div>
+              <div className="text-muted-foreground">{g.purpose}</div>
+              <div className="text-muted-foreground">Expires: {g.expiresAt}</div>
               <div className="flex gap-2">
                 {g.status === 'pending_approval' && (
-                  <button
-                    onClick={() => onNotify(actions.approveOrRevokeGrant(g.id, 'approve'))}
-                    className="rounded bg-emerald-700 px-2.5 py-1 font-medium text-white"
-                  >
+                  <Button variant="cool" size="sm" onClick={() => onNotify(actions.approveOrRevokeGrant(g.id, 'approve'))}>
                     Approve (Independent)
-                  </button>
+                  </Button>
                 )}
                 {g.status === 'active' && (
-                  <button
+                  <Button
+                    variant="destructive"
+                    size="sm"
                     onClick={() => onNotify(actions.approveOrRevokeGrant(g.id, 'revoke'))}
-                    className="rounded bg-rose-100 px-2.5 py-1 font-medium text-rose-800"
                   >
                     Revoke Grant
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
           ))}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+        <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-slate-700" />
-            <h3 className="text-base font-semibold text-slate-900">Immutable Platform Audit Log</h3>
+            <ShieldAlert className="h-4 w-4 text-muted-foreground" />
+            <h3 className="text-base font-bold tracking-tight text-foreground">Immutable Platform Audit Log</h3>
           </div>
           <div className="max-h-72 space-y-2 overflow-y-auto">
             {state.platformAudit.map((ev) => (
               <div
                 key={ev.id}
                 className={`rounded-lg border p-2.5 text-xs ${
-                  ev.outcome === 'denied' ? 'border-rose-200 bg-rose-50' : 'border-slate-200 bg-slate-50'
+                  ev.outcome === 'denied'
+                    ? 'border-rose-500/30 bg-rose-500/10'
+                    : 'border-border bg-muted/45'
                 }`}
               >
-                <div className="flex justify-between font-mono font-semibold text-slate-900">
+                <div className="flex justify-between font-mono font-semibold text-foreground">
                   <span>{ev.action}</span>
-                  <span className={ev.outcome === 'denied' ? 'text-rose-700' : 'text-emerald-700'}>
+                  <span
+                    className={
+                      ev.outcome === 'denied'
+                        ? 'text-rose-700 dark:text-rose-400'
+                        : 'text-emerald-700 dark:text-emerald-400'
+                    }
+                  >
                     {ev.outcome.toUpperCase()}
                   </span>
                 </div>
-                <div className="mt-1 text-slate-600">
+                <div className="mt-1 text-muted-foreground">
                   Actor: <code>{ev.actor}</code> · Reason: <code>{ev.reasonCode}</code> · {ev.timestamp}
                 </div>
               </div>

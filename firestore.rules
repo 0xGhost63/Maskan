@@ -488,7 +488,7 @@ service cloud.firestore {
       return data.keys().hasAll(['hostelId', 'sourceType', 'sourceId', 'description', 'currency', 'effectiveDate', 'postings', 'totalDebitMinor', 'totalCreditMinor', 'actorUid', 'createdAt']) &&
         data.keys().hasOnly(['hostelId', 'sourceType', 'sourceId', 'description', 'currency', 'effectiveDate', 'postings', 'totalDebitMinor', 'totalCreditMinor', 'reversalOfEntryId', 'actorUid', 'createdAt']) &&
         isValidId(data.hostelId) && data.hostelId == hid &&
-        data.sourceType in ['invoice', 'fine', 'waiver', 'payment', 'deposit', 'reversal'] &&
+        data.sourceType in ['invoice', 'fine', 'waiver', 'payment', 'deposit', 'payroll', 'expense', 'reversal'] &&
         isValidId(data.sourceId) &&
         data.description is string && data.description.size() >= 2 && data.description.size() <= 200 &&
         data.currency == 'PKR' &&
@@ -731,6 +731,244 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidStaffMember(data, hid) {
+      return data.keys().hasAll(['hostelId', 'displayName', 'jobRole', 'salaryMinor', 'schedule', 'delegatedPermissions', 'startDate', 'status', 'actorUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'uid', 'displayName', 'jobRole', 'salaryMinor', 'schedule', 'delegatedPermissions', 'startDate', 'endDate', 'status', 'actorUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        (!('uid' in data) || isValidId(data.uid)) &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        data.jobRole in ['manager', 'accountant', 'gate_staff', 'mess_staff', 'cleaning_staff', 'maintenance'] &&
+        data.salaryMinor is int && data.salaryMinor >= 0 && data.salaryMinor <= 100000000 &&
+        data.schedule in ['monthly', 'biweekly'] &&
+        data.delegatedPermissions is list && data.delegatedPermissions.size() <= 10 &&
+        data.startDate is string && data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        (!('endDate' in data) || (data.endDate is string && data.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))) &&
+        data.status in ['active', 'terminated'] &&
+        isValidId(data.actorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffPrivate(data, hid, staffId) {
+      return data.keys().hasAll(['hostelId', 'staffId', 'phone', 'cnicMasked', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'staffId', 'uid', 'phone', 'cnicMasked', 'bankIbanMasked', 'address', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.staffId) && data.staffId == staffId &&
+        (!('uid' in data) || isValidId(data.uid)) &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 &&
+        data.cnicMasked is string && data.cnicMasked.size() >= 5 && data.cnicMasked.size() <= 24 &&
+        (!('bankIbanMasked' in data) || (data.bankIbanMasked is string && data.bankIbanMasked.size() <= 40)) &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 240)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPayrollRun(data, hid, payrollId) {
+      return data.keys().hasAll(['hostelId', 'staffId', 'staffName', 'jobRole', 'period', 'salaryMinor', 'state', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'staffId', 'staffUid', 'staffName', 'jobRole', 'period', 'salaryMinor', 'state', 'payoutRef', 'payoutMethod', 'approvedByUid', 'paidByUid', 'ledgerAccrualId', 'ledgerPayoutId', 'rejectionReason', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.staffId) &&
+        (!('staffUid' in data) || isValidId(data.staffUid)) &&
+        data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 100 &&
+        data.jobRole is string && data.jobRole.size() >= 2 && data.jobRole.size() <= 40 &&
+        data.period is string && data.period.matches('^[0-9]{4}-[0-9]{2}$') &&
+        payrollId == data.staffId + '_' + data.period &&
+        data.salaryMinor is int && data.salaryMinor > 0 && data.salaryMinor <= 100000000 &&
+        data.state in ['draft', 'approved', 'rejected', 'paid', 'reversed'] &&
+        (!('payoutRef' in data) || (data.payoutRef is string && data.payoutRef.size() >= 3 && data.payoutRef.size() <= 64)) &&
+        (!('payoutMethod' in data) || data.payoutMethod in ['cash', 'bank_transfer_manual']) &&
+        (!('approvedByUid' in data) || isValidId(data.approvedByUid)) &&
+        (!('paidByUid' in data) || isValidId(data.paidByUid)) &&
+        (!('ledgerAccrualId' in data) || isValidId(data.ledgerAccrualId)) &&
+        (!('ledgerPayoutId' in data) || isValidId(data.ledgerPayoutId)) &&
+        (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 200)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExpenseRecord(data, hid) {
+      return data.keys().hasAll(['hostelId', 'category', 'vendor', 'description', 'incurredDate', 'amountMinor', 'proofNote', 'referenceKey', 'state', 'ledgerEntryId', 'actorUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'category', 'vendor', 'description', 'incurredDate', 'amountMinor', 'proofNote', 'referenceKey', 'state', 'ledgerEntryId', 'reversalLedgerId', 'reversalReason', 'actorUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.category in ['utilities', 'maintenance', 'mess_supplies', 'cleaning', 'security', 'other'] &&
+        data.vendor is string && data.vendor.size() >= 2 && data.vendor.size() <= 100 &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 200 &&
+        data.incurredDate is string && data.incurredDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.amountMinor is int && data.amountMinor > 0 && data.amountMinor <= 100000000 &&
+        data.proofNote is string && data.proofNote.size() >= 2 && data.proofNote.size() <= 200 &&
+        data.referenceKey is string && data.referenceKey.size() >= 3 && data.referenceKey.size() <= 64 && data.referenceKey.matches('^[A-Z0-9_\\-]+$') &&
+        data.state in ['approved', 'reversed'] &&
+        isValidId(data.ledgerEntryId) &&
+        (!('reversalLedgerId' in data) || isValidId(data.reversalLedgerId)) &&
+        (!('reversalReason' in data) || (data.reversalReason is string && data.reversalReason.size() <= 200)) &&
+        isValidId(data.actorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFinanceReportSnapshot(data, hid) {
+      return data.keys().hasAll(['hostelId', 'period', 'accrualRevenueMinor', 'accrualExpenseMinor', 'operatingProfitMinor', 'cashInflowMinor', 'cashOutflowMinor', 'cashNetFlowMinor', 'receivableMinor', 'depositLiabilityMinor', 'registerCashMinor', 'discrepancyMinor', 'reconciliationState', 'actorUid', 'computedAt']) &&
+        data.keys().hasOnly(['hostelId', 'period', 'accrualRevenueMinor', 'accrualExpenseMinor', 'operatingProfitMinor', 'cashInflowMinor', 'cashOutflowMinor', 'cashNetFlowMinor', 'receivableMinor', 'depositLiabilityMinor', 'registerCashMinor', 'discrepancyMinor', 'reconciliationState', 'actorUid', 'computedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.period is string && data.period.size() >= 3 && data.period.size() <= 16 &&
+        data.accrualRevenueMinor is int &&
+        data.accrualExpenseMinor is int &&
+        data.operatingProfitMinor is int &&
+        data.operatingProfitMinor == data.accrualRevenueMinor - data.accrualExpenseMinor &&
+        data.cashInflowMinor is int &&
+        data.cashOutflowMinor is int &&
+        data.cashNetFlowMinor is int &&
+        data.cashNetFlowMinor == data.cashInflowMinor - data.cashOutflowMinor &&
+        data.receivableMinor is int &&
+        data.depositLiabilityMinor is int &&
+        data.registerCashMinor is int &&
+        data.discrepancyMinor is int &&
+        data.reconciliationState in ['matched', 'discrepancy'] &&
+        isValidId(data.actorUid) &&
+        data.computedAt is timestamp;
+    }
+
+    function isGlobalAiKilled() {
+      return exists(/databases/$(database)/documents/platformAiPolicy/global) &&
+        get(/databases/$(database)/documents/platformAiPolicy/global).data.killSwitchActive == true;
+    }
+
+    function isValidAiConfig(data, hid) {
+      return data.keys().hasAll(['hostelId', 'enabled', 'monthlyTokenBudget', 'usedTokensCurrentMonth', 'budgetPeriod', 'updatedByUid', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'enabled', 'monthlyTokenBudget', 'usedTokensCurrentMonth', 'budgetPeriod', 'updatedByUid', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.enabled is bool &&
+        data.monthlyTokenBudget is int && data.monthlyTokenBudget >= 0 && data.monthlyTokenBudget <= 5000000 &&
+        data.usedTokensCurrentMonth is int && data.usedTokensCurrentMonth >= 0 &&
+        data.budgetPeriod is string && data.budgetPeriod.matches('^[0-9]{4}-[0-9]{2}$') &&
+        isValidId(data.updatedByUid) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAiInsight(data, hid) {
+      return data.keys().hasAll(['hostelId', 'period', 'sourceReportId', 'providerMode', 'modelVersion', 'summaryText', 'observations', 'suggestions', 'caveats', 'citedRevenueMinor', 'citedExpenseMinor', 'citedProfitMinor', 'citedDepositLiabilityMinor', 'tokensUsed', 'status', 'actorUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'period', 'sourceReportId', 'providerMode', 'modelVersion', 'summaryText', 'observations', 'suggestions', 'caveats', 'citedRevenueMinor', 'citedExpenseMinor', 'citedProfitMinor', 'citedDepositLiabilityMinor', 'tokensUsed', 'status', 'actorUid', 'reviewedByUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.period is string && data.period.size() >= 3 && data.period.size() <= 16 &&
+        isValidId(data.sourceReportId) &&
+        data.providerMode in ['mock_ai', 'deterministic_fallback'] &&
+        data.modelVersion is string && data.modelVersion.size() >= 2 && data.modelVersion.size() <= 64 &&
+        data.summaryText is string && data.summaryText.size() >= 4 && data.summaryText.size() <= 1500 &&
+        data.observations is list && data.observations.size() <= 10 &&
+        data.suggestions is list && data.suggestions.size() <= 10 &&
+        data.caveats is list && data.caveats.size() >= 1 && data.caveats.size() <= 10 &&
+        data.citedRevenueMinor is int &&
+        data.citedExpenseMinor is int &&
+        data.citedProfitMinor is int &&
+        data.citedDepositLiabilityMinor is int &&
+        data.tokensUsed is int && data.tokensUsed >= 0 &&
+        data.status in ['pending_review', 'accepted', 'ignored'] &&
+        isValidId(data.actorUid) &&
+        (!('reviewedByUid' in data) || isValidId(data.reviewedByUid)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPlatformAiPolicy(data) {
+      return data.keys().hasAll(['killSwitchActive', 'reason', 'activeModelVersion', 'updatedByUid', 'updatedAt']) &&
+        data.keys().hasOnly(['killSwitchActive', 'reason', 'activeModelVersion', 'updatedByUid', 'updatedAt']) &&
+        data.killSwitchActive is bool &&
+        data.reason is string && data.reason.size() <= 200 &&
+        data.activeModelVersion is string && data.activeModelVersion.size() >= 2 && data.activeModelVersion.size() <= 64 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPlatformAiTelemetry(data) {
+      return data.keys().hasAll(['hostelId', 'modelVersion', 'providerMode', 'outcome', 'latencyMs', 'tokenEstimate', 'estimatedCostMicrosUsd', 'recordedAt']) &&
+        data.keys().hasOnly(['hostelId', 'modelVersion', 'providerMode', 'outcome', 'latencyMs', 'tokenEstimate', 'estimatedCostMicrosUsd', 'recordedAt']) &&
+        isValidId(data.hostelId) &&
+        data.modelVersion is string && data.modelVersion.size() >= 2 && data.modelVersion.size() <= 64 &&
+        data.providerMode in ['mock_ai', 'deterministic_fallback'] &&
+        data.outcome in ['success', 'fallback', 'rejected_mismatch', 'blocked_budget', 'blocked_killswitch'] &&
+        data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 60000 &&
+        data.tokenEstimate is int && data.tokenEstimate >= 0 &&
+        data.estimatedCostMicrosUsd is int && data.estimatedCostMicrosUsd >= 0 &&
+        data.recordedAt is timestamp;
+    }
+
+    function isValidChatConversation(data, hid) {
+      return data.keys().hasAll(['hostelId', 'type', 'title', 'memberUids', 'createdByUid', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'type', 'title', 'directKey', 'memberUids', 'memberNames', 'createdByUid', 'lastMessagePreview', 'lastSenderUid', 'lastMessageAt', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.type in ['direct', 'group'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        (!('directKey' in data) || (data.directKey is string && data.directKey.size() <= 200)) &&
+        data.memberUids is list && data.memberUids.size() >= 2 && data.memberUids.size() <= 50 &&
+        isValidId(data.createdByUid) &&
+        (!('lastMessagePreview' in data) || (data.lastMessagePreview is string && data.lastMessagePreview.size() <= 140)) &&
+        (!('lastSenderUid' in data) || isValidId(data.lastSenderUid)) &&
+        (!('lastMessageAt' in data) || data.lastMessageAt is timestamp) &&
+        data.status in ['active', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, hid, cid) {
+      return data.keys().hasAll(['hostelId', 'conversationId', 'senderUid', 'senderDisplayName', 'text', 'clientRequestId', 'moderationState', 'sentAt']) &&
+        data.keys().hasOnly(['hostelId', 'conversationId', 'senderUid', 'senderDisplayName', 'text', 'clientRequestId', 'moderationState', 'reportedByUid', 'moderatedByUid', 'sentAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.conversationId) && data.conversationId == cid &&
+        isValidId(data.senderUid) &&
+        data.senderDisplayName is string && data.senderDisplayName.size() >= 1 && data.senderDisplayName.size() <= 100 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+        data.clientRequestId is string && data.clientRequestId.size() >= 4 && data.clientRequestId.size() <= 96 &&
+        data.moderationState in ['visible', 'reported', 'hidden'] &&
+        (!('reportedByUid' in data) || isValidId(data.reportedByUid)) &&
+        (!('moderatedByUid' in data) || isValidId(data.moderatedByUid)) &&
+        data.sentAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidChatBlock(data, hid, blockId) {
+      return data.keys().hasAll(['hostelId', 'blockerUid', 'blockedUid', 'createdAt']) &&
+        data.keys().hasOnly(['hostelId', 'blockerUid', 'blockedUid', 'blockedDisplayName', 'createdAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.blockerUid) &&
+        isValidId(data.blockedUid) &&
+        data.blockerUid != data.blockedUid &&
+        blockId == (data.blockerUid + '_' + data.blockedUid) &&
+        (!('blockedDisplayName' in data) || (data.blockedDisplayName is string && data.blockedDisplayName.size() <= 100)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidChatReport(data, hid) {
+      return data.keys().hasAll(['hostelId', 'conversationId', 'messageId', 'reporterUid', 'reportedSenderUid', 'reportedTextSnapshot', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'conversationId', 'messageId', 'reporterUid', 'reportedSenderUid', 'reportedTextSnapshot', 'reason', 'details', 'status', 'reviewedByUid', 'moderationNote', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.conversationId) &&
+        isValidId(data.messageId) &&
+        isValidId(data.reporterUid) &&
+        isValidId(data.reportedSenderUid) &&
+        data.reportedTextSnapshot is string && data.reportedTextSnapshot.size() >= 1 && data.reportedTextSnapshot.size() <= 1000 &&
+        data.reason in ['harassment', 'spam', 'scam', 'inappropriate', 'other'] &&
+        (!('details' in data) || (data.details is string && data.details.size() <= 400)) &&
+        data.status in ['open', 'reviewed_hidden', 'dismissed'] &&
+        (!('reviewedByUid' in data) || isValidId(data.reviewedByUid)) &&
+        (!('moderationNote' in data) || (data.moderationNote is string && data.moderationNote.size() <= 300)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPlatformAccessGrant(data) {
+      return data.keys().hasAll(['caseId', 'targetHostelId', 'purpose', 'requestedByUid', 'status', 'expiresAtIso', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['caseId', 'targetHostelId', 'purpose', 'requestedByUid', 'approvedByUid', 'status', 'expiresAtIso', 'createdAt', 'updatedAt']) &&
+        data.caseId is string && data.caseId.size() >= 2 && data.caseId.size() <= 64 &&
+        isValidId(data.targetHostelId) &&
+        data.purpose is string && data.purpose.size() >= 4 && data.purpose.size() <= 200 &&
+        isValidId(data.requestedByUid) &&
+        (!('approvedByUid' in data) || isValidId(data.approvedByUid)) &&
+        data.status in ['pending_approval', 'active', 'revoked'] &&
+        data.expiresAtIso is string && data.expiresAtIso.size() >= 10 && data.expiresAtIso.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidUploadIntent(data, hid) {
       return data.keys().hasAll(['uid', 'hostelId', 'purpose', 'expectedPath', 'contentType', 'maxBytes', 'status', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly(['uid', 'hostelId', 'purpose', 'expectedPath', 'contentType', 'maxBytes', 'status', 'createdAt', 'updatedAt']) &&
@@ -738,9 +976,71 @@ service cloud.firestore {
         isValidId(data.hostelId) && data.hostelId == hid &&
         data.purpose in ['avatar', 'cnic_review', 'payment_proof', 'property_photo'] &&
         data.expectedPath is string && data.expectedPath.size() >= 5 && data.expectedPath.size() <= 260 &&
-        data.contentType in ['image/jpeg', 'image/png', 'application/pdf'] &&
+        data.contentType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'model/gltf-binary', 'model/gltf+json'] &&
         data.maxBytes is int && data.maxBytes > 0 && data.maxBytes <= 10485760 &&
         data.status in ['pending', 'uploaded', 'verified', 'rejected'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPropertyAsset(data, hid) {
+      return data.keys().hasAll(['hostelId', 'title', 'assetType', 'storagePath', 'meshToRoomMap', 'publicationState', 'version', 'createdByUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'title', 'assetType', 'buildingId', 'roomId', 'uploadIntentId', 'storagePath', 'meshToRoomMap', 'publicationState', 'version', 'createdByUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+        data.assetType in ['whole_hostel_photo', 'building_photo', 'room_photo', 'gltf_scene', 'parametric_layout'] &&
+        (!('buildingId' in data) || isValidId(data.buildingId)) &&
+        (!('roomId' in data) || isValidId(data.roomId)) &&
+        (!('uploadIntentId' in data) || isValidId(data.uploadIntentId)) &&
+        data.storagePath is string && data.storagePath.size() >= 5 && data.storagePath.size() <= 260 &&
+        data.meshToRoomMap is map && data.meshToRoomMap.size() <= 250 &&
+        data.publicationState in ['draft', 'published', 'archived'] &&
+        data.version is int && data.version >= 1 &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSafetyWindow(data, hid) {
+      return data.keys().hasAll(['hostelId', 'title', 'cutoffTimeLocal', 'graceMinutes', 'active', 'createdByUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'title', 'cutoffTimeLocal', 'graceMinutes', 'active', 'createdByUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+        data.cutoffTimeLocal is string && data.cutoffTimeLocal.matches('^[0-2][0-9]:[0-5][0-9]$') &&
+        data.graceMinutes is int && data.graceMinutes >= 0 && data.graceMinutes <= 240 &&
+        data.active is bool &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSafetyConsent(data, hid, uid) {
+      return data.keys().hasAll(['hostelId', 'studentUid', 'optedIn', 'allowOneTimeConfirm', 'consentVersion', 'expiresAtIso', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'studentUid', 'optedIn', 'allowOneTimeConfirm', 'consentVersion', 'expiresAtIso', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.studentUid) && data.studentUid == uid &&
+        data.optedIn is bool &&
+        data.allowOneTimeConfirm is bool &&
+        data.consentVersion is string && data.consentVersion.size() >= 2 && data.consentVersion.size() <= 32 &&
+        data.expiresAtIso is string && data.expiresAtIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSafetyCheckIn(data, hid, eventId) {
+      return data.keys().hasAll(['hostelId', 'studentUid', 'studentDisplayName', 'windowId', 'localDate', 'status', 'method', 'consentVersion', 'expiresAtIso', 'reminderTriggered', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['hostelId', 'studentUid', 'studentDisplayName', 'windowId', 'localDate', 'status', 'method', 'consentVersion', 'expiresAtIso', 'reminderTriggered', 'note', 'createdAt', 'updatedAt']) &&
+        isValidId(data.hostelId) && data.hostelId == hid &&
+        isValidId(data.studentUid) &&
+        data.studentDisplayName is string && data.studentDisplayName.size() >= 1 && data.studentDisplayName.size() <= 100 &&
+        isValidId(data.windowId) &&
+        data.localDate is string && data.localDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        eventId == ('chk_' + data.studentUid + '_' + data.localDate + '_' + data.windowId) &&
+        data.status in ['confirmed', 'unknown', 'overdue', 'excused_leave'] &&
+        data.method in ['app_manual', 'gate_event', 'one_time_confirm', 'evaluator'] &&
+        data.consentVersion is string && data.consentVersion.size() >= 2 && data.consentVersion.size() <= 32 &&
+        data.expiresAtIso is string && data.expiresAtIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.reminderTriggered is bool &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1865,6 +2165,422 @@ service cloud.firestore {
           (isHostelOwner(hid) || isActiveMember(hid) || isPlatformAdmin());
         allow update, delete: if false;
       }
+
+      match /staff/{staffId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(staffId) &&
+          (isHostelReviewer(hid) || isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && ('uid' in existing()) && existing().uid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelReviewer(hid) || isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().uid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(staffId) &&
+          isHostelActive(hid) &&
+          isValidStaffMember(incoming(), hid) &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isHostelReviewer(hid) || isPlatformAdmin());
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(staffId) &&
+          isHostelActive(hid) &&
+          isValidStaffMember(incoming(), hid) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          (isHostelReviewer(hid) || isPlatformAdmin());
+        allow delete: if false;
+      }
+
+      match /staffPrivate/{staffId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(staffId) &&
+          (isHostelOwner(hid) || isHostelReviewer(hid) || isPlatformAdmin() || (isActiveMember(hid) && ('uid' in existing()) && existing().uid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelOwner(hid) || isHostelReviewer(hid) || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(staffId) &&
+          isHostelActive(hid) &&
+          isValidStaffPrivate(incoming(), hid, staffId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isHostelOwner(hid) || isHostelReviewer(hid) || isPlatformAdmin());
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(staffId) &&
+          isHostelActive(hid) &&
+          isValidStaffPrivate(incoming(), hid, staffId) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().staffId == existing().staffId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (isHostelOwner(hid) || isHostelReviewer(hid) || isPlatformAdmin());
+        allow delete: if false;
+      }
+
+      match /payroll/{payrollId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(payrollId) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && ('staffUid' in existing()) && existing().staffUid == request.auth.uid));
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isPlatformAdmin() || (isActiveMember(hid) && existing().staffUid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(payrollId) &&
+          isHostelActive(hid) &&
+          isValidPayrollRun(incoming(), hid, payrollId) &&
+          incoming().state == 'draft' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(payrollId) &&
+          isHostelActive(hid) &&
+          isValidPayrollRun(incoming(), hid, payrollId) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().staffId == existing().staffId &&
+          incoming().period == existing().period &&
+          incoming().salaryMinor == existing().salaryMinor &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            ((isHostelOwner(hid) || isHostelReviewer(hid) || isPlatformAdmin()) &&
+              existing().state == 'draft' && incoming().state in ['approved', 'rejected'] &&
+              incoming().approvedByUid == request.auth.uid) ||
+            ((isHostelFinance(hid) || isPlatformAdmin()) &&
+              existing().state == 'approved' && incoming().state == 'paid' &&
+              incoming().paidByUid == request.auth.uid &&
+              ('payoutRef' in incoming()) &&
+              ('ledgerPayoutId' in incoming()) &&
+              existsAfter(/databases/$(database)/documents/hostels/$(hid)/ledger/$(incoming().ledgerPayoutId))) ||
+            ((isHostelOwner(hid) || isHostelReviewer(hid) || isPlatformAdmin()) &&
+              existing().state in ['approved', 'paid'] && incoming().state == 'reversed')
+          );
+        allow delete: if false;
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(expenseId) &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(expenseId) &&
+          isHostelActive(hid) &&
+          isValidExpenseRecord(incoming(), hid) &&
+          incoming().state == 'approved' &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isHostelFinance(hid) || isPlatformAdmin()) &&
+          existsAfter(/databases/$(database)/documents/hostels/$(hid)/ledger/$(incoming().ledgerEntryId));
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(expenseId) &&
+          isHostelActive(hid) &&
+          isValidExpenseRecord(incoming(), hid) &&
+          existing().state == 'approved' &&
+          incoming().state == 'reversed' &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().amountMinor == existing().amountMinor &&
+          incoming().referenceKey == existing().referenceKey &&
+          incoming().ledgerEntryId == existing().ledgerEntryId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          ('reversalLedgerId' in incoming()) &&
+          existsAfter(/databases/$(database)/documents/hostels/$(hid)/ledger/$(incoming().reversalLedgerId)) &&
+          (isHostelFinance(hid) || isPlatformAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['state', 'reversalLedgerId', 'reversalReason', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /financeReports/{reportId} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(reportId) &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow create, update: if isSignedIn() && isValidId(hid) && isValidId(reportId) &&
+          isHostelActive(hid) &&
+          isValidFinanceReportSnapshot(incoming(), hid) &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().computedAt == request.time &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow delete: if false;
+      }
+
+      match /aiConfigs/{configId} {
+        allow get, list: if isSignedIn() && isValidId(hid) && isValidId(configId) &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow create, update: if isSignedIn() && isValidId(hid) && isValidId(configId) &&
+          isHostelActive(hid) &&
+          isValidAiConfig(incoming(), hid) &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow delete: if false;
+      }
+
+      match /aiInsights/{insightId} {
+        allow get, list: if isSignedIn() && isValidId(hid) && isValidId(insightId) &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(insightId) &&
+          isHostelActive(hid) &&
+          !isGlobalAiKilled() &&
+          isValidAiInsight(incoming(), hid) &&
+          incoming().status == 'pending_review' &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(insightId) &&
+          isHostelActive(hid) &&
+          isValidAiInsight(incoming(), hid) &&
+          existing().status == 'pending_review' &&
+          incoming().status in ['accepted', 'ignored'] &&
+          incoming().reviewedByUid == request.auth.uid &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().period == existing().period &&
+          incoming().sourceReportId == existing().sourceReportId &&
+          incoming().summaryText == existing().summaryText &&
+          incoming().providerMode == existing().providerMode &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedByUid', 'updatedAt']) &&
+          (isHostelFinance(hid) || isPlatformAdmin());
+        allow delete: if false;
+      }
+
+      match /conversations/{cid} {
+        allow get, list: if isSignedIn() && isValidId(hid) && isValidId(cid) &&
+          isActiveMember(hid) &&
+          (request.auth.uid in existing().memberUids);
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(cid) &&
+          isHostelActive(hid) &&
+          isActiveMember(hid) &&
+          isValidChatConversation(incoming(), hid) &&
+          (request.auth.uid in incoming().memberUids) &&
+          incoming().createdByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (incoming().type == 'group' || (
+            incoming().memberUids.size() == 2 &&
+            ('directKey' in incoming()) &&
+            cid == incoming().directKey &&
+            !exists(/databases/$(database)/documents/hostels/$(hid)/blocks/$(incoming().memberUids[0] + '_' + incoming().memberUids[1])) &&
+            !exists(/databases/$(database)/documents/hostels/$(hid)/blocks/$(incoming().memberUids[1] + '_' + incoming().memberUids[0]))
+          ));
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(cid) &&
+          isHostelActive(hid) &&
+          isActiveMember(hid) &&
+          (request.auth.uid in existing().memberUids) &&
+          isValidChatConversation(incoming(), hid) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().type == existing().type &&
+          incoming().createdByUid == existing().createdByUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastMessageAt', 'lastMessagePreview', 'lastSenderUid', 'updatedAt', 'status']);
+        allow delete: if false;
+
+        match /messages/{mid} {
+          allow get, list: if isSignedIn() && isValidId(hid) && isValidId(cid) && isValidId(mid) &&
+            isActiveMember(hid) &&
+            exists(/databases/$(database)/documents/hostels/$(hid)/conversations/$(cid)) &&
+            (request.auth.uid in get(/databases/$(database)/documents/hostels/$(hid)/conversations/$(cid)).data.memberUids);
+          allow create: if isSignedIn() && isValidId(hid) && isValidId(cid) && isValidId(mid) &&
+            isHostelActive(hid) &&
+            isActiveMember(hid) &&
+            exists(/databases/$(database)/documents/hostels/$(hid)/conversations/$(cid)) &&
+            (request.auth.uid in get(/databases/$(database)/documents/hostels/$(hid)/conversations/$(cid)).data.memberUids) &&
+            isValidChatMessage(incoming(), hid, cid) &&
+            incoming().senderUid == request.auth.uid &&
+            incoming().moderationState == 'visible' &&
+            incoming().sentAt == request.time &&
+            (get(/databases/$(database)/documents/hostels/$(hid)/conversations/$(cid)).data.type == 'group' || (
+              !exists(/databases/$(database)/documents/hostels/$(hid)/blocks/$(get(/databases/$(database)/documents/hostels/$(hid)/conversations/$(cid)).data.memberUids[0] + '_' + get(/databases/$(database)/documents/hostels/$(hid)/conversations/$(cid)).data.memberUids[1])) &&
+              !exists(/databases/$(database)/documents/hostels/$(hid)/blocks/$(get(/databases/$(database)/documents/hostels/$(hid)/conversations/$(cid)).data.memberUids[1] + '_' + get(/databases/$(database)/documents/hostels/$(hid)/conversations/$(cid)).data.memberUids[0]))
+            ));
+          allow update: if isSignedIn() && isValidId(hid) && isValidId(cid) && isValidId(mid) &&
+            isHostelActive(hid) &&
+            isValidChatMessage(incoming(), hid, cid) &&
+            incoming().hostelId == existing().hostelId &&
+            incoming().conversationId == existing().conversationId &&
+            incoming().senderUid == existing().senderUid &&
+            incoming().clientRequestId == existing().clientRequestId &&
+            incoming().text == existing().text &&
+            incoming().sentAt == existing().sentAt &&
+            incoming().updatedAt == request.time && (
+              (isActiveMember(hid) &&
+                exists(/databases/$(database)/documents/hostels/$(hid)/conversations/$(cid)) &&
+                (request.auth.uid in get(/databases/$(database)/documents/hostels/$(hid)/conversations/$(cid)).data.memberUids) &&
+                existing().moderationState == 'visible' &&
+                incoming().moderationState == 'reported' &&
+                incoming().reportedByUid == request.auth.uid &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['moderationState', 'reportedByUid', 'updatedAt'])) ||
+              ((isHostelReviewer(hid) || isPlatformAdmin()) &&
+                existing().moderationState == 'reported' &&
+                incoming().moderationState == 'hidden' &&
+                incoming().moderatedByUid == request.auth.uid &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['moderationState', 'moderatedByUid', 'updatedAt']))
+            );
+          allow delete: if false;
+        }
+      }
+
+      match /blocks/{blockId} {
+        allow get, list: if isSignedIn() && isValidId(hid) && isValidId(blockId) &&
+          isActiveMember(hid) &&
+          existing().blockerUid == request.auth.uid;
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(blockId) &&
+          isHostelActive(hid) &&
+          isActiveMember(hid) &&
+          isValidChatBlock(incoming(), hid, blockId) &&
+          incoming().blockerUid == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(hid) && isValidId(blockId) &&
+          isHostelActive(hid) &&
+          isActiveMember(hid) &&
+          existing().blockerUid == request.auth.uid;
+      }
+
+      match /chatReports/{reportId} {
+        allow get, list: if isSignedIn() && isValidId(hid) && isValidId(reportId) &&
+          ((isHostelReviewer(hid) || isPlatformAdmin()) ||
+           (isActiveMember(hid) && existing().reporterUid == request.auth.uid));
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(reportId) &&
+          isHostelActive(hid) &&
+          isActiveMember(hid) &&
+          isValidChatReport(incoming(), hid) &&
+          incoming().reporterUid == request.auth.uid &&
+          incoming().status == 'open' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/hostels/$(hid)/conversations/$(incoming().conversationId)) &&
+          (request.auth.uid in get(/databases/$(database)/documents/hostels/$(hid)/conversations/$(incoming().conversationId)).data.memberUids);
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(reportId) &&
+          isHostelActive(hid) &&
+          (isHostelReviewer(hid) || isPlatformAdmin()) &&
+          isValidChatReport(incoming(), hid) &&
+          existing().status == 'open' &&
+          incoming().status in ['reviewed_hidden', 'dismissed'] &&
+          incoming().reporterUid == existing().reporterUid &&
+          incoming().conversationId == existing().conversationId &&
+          incoming().messageId == existing().messageId &&
+          incoming().reportedSenderUid == existing().reportedSenderUid &&
+          incoming().reportedTextSnapshot == existing().reportedTextSnapshot &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().reviewedByUid == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedByUid', 'moderationNote', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /properties/{assetId} {
+        allow get, list: if isSignedIn() && isValidId(hid) && isValidId(assetId) && (
+          isHostelReviewer(hid) ||
+          isPlatformAdmin() ||
+          (isActiveMember(hid) && existing().publicationState == 'published')
+        );
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(assetId) &&
+          isHostelActive(hid) &&
+          isValidPropertyAsset(incoming(), hid) &&
+          incoming().createdByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isHostelReviewer(hid) || isPlatformAdmin());
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(assetId) &&
+          isHostelActive(hid) &&
+          isValidPropertyAsset(incoming(), hid) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().createdByUid == existing().createdByUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().version >= existing().version &&
+          (isHostelReviewer(hid) || isPlatformAdmin());
+        allow delete: if false;
+      }
+
+      match /safetyWindows/{windowId} {
+        allow get, list: if isSignedIn() && isValidId(hid) && isValidId(windowId) &&
+          (isActiveMember(hid) || isHostelReviewer(hid) || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(windowId) &&
+          isHostelActive(hid) &&
+          isValidSafetyWindow(incoming(), hid) &&
+          incoming().createdByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isHostelReviewer(hid) || isHostelMessStaff(hid) || isPlatformAdmin());
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(windowId) &&
+          isHostelActive(hid) &&
+          isValidSafetyWindow(incoming(), hid) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().createdByUid == existing().createdByUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (isHostelReviewer(hid) || isHostelMessStaff(hid) || isPlatformAdmin());
+        allow delete: if false;
+      }
+
+      match /safetyConsents/{uid} {
+        allow get: if isSignedIn() && isValidId(hid) && isValidId(uid) &&
+          ((isActiveMember(hid) && request.auth.uid == uid) || isHostelReviewer(hid) || isHostelMessStaff(hid) || isPlatformAdmin());
+        allow list: if isSignedIn() && isValidId(hid) &&
+          (isHostelReviewer(hid) || isHostelMessStaff(hid) || isPlatformAdmin());
+        allow create, update: if isSignedIn() && isValidId(hid) && isValidId(uid) &&
+          isHostelActive(hid) &&
+          isActiveMember(hid) &&
+          request.auth.uid == uid &&
+          isValidSafetyConsent(incoming(), hid, uid) &&
+          incoming().updatedAt == request.time;
+        allow delete: if isSignedIn() && isValidId(hid) && isValidId(uid) &&
+          isActiveMember(hid) &&
+          request.auth.uid == uid;
+      }
+
+      match /checkIns/{eventId} {
+        allow get, list: if isSignedIn() && isValidId(hid) && isValidId(eventId) &&
+          ((isActiveMember(hid) && existing().studentUid == request.auth.uid) ||
+           isHostelReviewer(hid) || isHostelMessStaff(hid) || isPlatformAdmin());
+        allow create: if isSignedIn() && isValidId(hid) && isValidId(eventId) &&
+          isHostelActive(hid) &&
+          isValidSafetyCheckIn(incoming(), hid, eventId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time && (
+            (isActiveMember(hid) &&
+              incoming().studentUid == request.auth.uid &&
+              incoming().status in ['confirmed', 'unknown'] &&
+              incoming().method in ['app_manual', 'one_time_confirm'] &&
+              exists(/databases/$(database)/documents/hostels/$(hid)/safetyConsents/$(request.auth.uid)) &&
+              get(/databases/$(database)/documents/hostels/$(hid)/safetyConsents/$(request.auth.uid)).data.optedIn == true) ||
+            (isHostelReviewer(hid) || isHostelMessStaff(hid) || isPlatformAdmin())
+          );
+        allow update: if isSignedIn() && isValidId(hid) && isValidId(eventId) &&
+          isHostelActive(hid) &&
+          isValidSafetyCheckIn(incoming(), hid, eventId) &&
+          incoming().hostelId == existing().hostelId &&
+          incoming().studentUid == existing().studentUid &&
+          incoming().windowId == existing().windowId &&
+          incoming().localDate == existing().localDate &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            (isActiveMember(hid) &&
+              incoming().studentUid == request.auth.uid &&
+              incoming().status in ['confirmed', 'unknown'] &&
+              incoming().method in ['app_manual', 'one_time_confirm'] &&
+              exists(/databases/$(database)/documents/hostels/$(hid)/safetyConsents/$(request.auth.uid)) &&
+              get(/databases/$(database)/documents/hostels/$(hid)/safetyConsents/$(request.auth.uid)).data.optedIn == true) ||
+            (isHostelReviewer(hid) || isHostelMessStaff(hid) || isPlatformAdmin())
+          );
+        allow delete: if isSignedIn() && isValidId(hid) && isValidId(eventId) &&
+          ((isActiveMember(hid) && existing().studentUid == request.auth.uid) ||
+           isHostelReviewer(hid) || isPlatformAdmin());
+      }
+    }
+
+    match /platformAiPolicy/{policyId} {
+      allow get: if isSignedIn() && isValidId(policyId);
+      allow list: if isPlatformStaff();
+      allow create, update: if isPlatformAdmin() && isValidId(policyId) &&
+        isValidPlatformAiPolicy(incoming()) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /platformAiTelemetry/{telemetryId} {
+      allow get: if isPlatformStaff() && isValidId(telemetryId);
+      allow list: if isPlatformStaff();
+      allow create: if isSignedIn() && isValidId(telemetryId) &&
+        isValidPlatformAiTelemetry(incoming()) &&
+        incoming().recordedAt == request.time &&
+        (isHostelFinance(incoming().hostelId) || isPlatformStaff());
+      allow update, delete: if false;
     }
 
     match /platformMembers/{uid} {
@@ -1891,6 +2607,33 @@ service cloud.firestore {
         incoming().actorUid == request.auth.uid &&
         incoming().createdAt == request.time;
       allow update, delete: if false;
+    }
+
+    match /platformAccessGrants/{grantId} {
+      allow get: if isPlatformStaff() && isValidId(grantId);
+      allow list: if isPlatformStaff();
+      allow create: if isPlatformStaff() && isValidId(grantId) &&
+        isValidPlatformAccessGrant(incoming()) &&
+        incoming().requestedByUid == request.auth.uid &&
+        incoming().status == 'pending_approval' &&
+        !('approvedByUid' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isPlatformAdmin() && isValidId(grantId) &&
+        isValidPlatformAccessGrant(incoming()) &&
+        incoming().caseId == existing().caseId &&
+        incoming().targetHostelId == existing().targetHostelId &&
+        incoming().requestedByUid == existing().requestedByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (existing().status == 'pending_approval' &&
+            incoming().status == 'active' &&
+            incoming().approvedByUid == request.auth.uid &&
+            incoming().approvedByUid != existing().requestedByUid) ||
+          (existing().status in ['pending_approval', 'active'] &&
+            incoming().status == 'revoked')
+        );
+      allow delete: if false;
     }
   }
 }
