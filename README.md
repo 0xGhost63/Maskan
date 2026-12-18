@@ -35,10 +35,10 @@
 ![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
 ![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)
 
-<h3>Welcome to Maskan — calm, organized hostel living in one place.</h3>
+<h3>Welcome to Maskan: calm, organized hostel living in one place.</h3>
 
 <p>
-  Maskan brings together everything a hostel community needs: smooth student onboarding, room and bed tracking, rent &amp; deposit clarity, daily mess management, resident requests, and an interactive 3D floor view — wrapped in a clean, approachable workspace for <strong>Owners</strong>, <strong>Students</strong>, and <strong>Operators</strong>.
+  Maskan brings together everything a hostel community needs: smooth student onboarding, room and bed tracking, rent &amp; deposit clarity, daily mess management, resident requests, and an interactive 3D floor view, all wrapped in a clean, approachable workspace for <strong>Owners</strong>, <strong>Students</strong>, and <strong>Operators</strong>.
 </p>
 
 [Highlights](#what-maskan-helps-you-do) ·
