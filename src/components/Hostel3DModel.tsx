@@ -220,27 +220,6 @@ export const Hostel3DModel: React.FC<Hostel3DModelProps> = ({
     Array<{ code: number; floor: number; mesh: THREE.Mesh; badge: HTMLDivElement }>
   >([]);
 
-  // Sync colors & selection highlight whenever queries/selection/floor change without rebuilding scene
-  useEffect(() => {
-    for (let f = 1; f <= layout.floors; f++) {
-      const grp = floorGroupsRef.current[f];
-      if (grp) {
-        grp.visible = activeFloor === 0 || activeFloor === f;
-      }
-    }
-    for (const item of roomMeshesRef.current) {
-      const list = combinedQueries[item.code] || [];
-      const worst = list.reduce<RoomQueryStatus>(
-        (w, q) => (STATUS_RANK[q.status] > STATUS_RANK[w] ? q.status : w),
-        'ok',
-      );
-      const mat = item.mesh.material as THREE.MeshStandardMaterial;
-      mat.color.setHex(STATUS_HEX[worst]);
-      mat.emissive.setHex(selectedCode === item.code ? 0x3b6ef5 : 0x000000);
-      mat.emissiveIntensity = selectedCode === item.code ? 0.38 : 0;
-    }
-  }, [combinedQueries, selectedCode, activeFloor, layout.floors]);
-
   // Build Three.js scene when geometry layout or theme changes
   useEffect(() => {
     if (!webglReady) return;
@@ -260,26 +239,50 @@ export const Hostel3DModel: React.FC<Hostel3DModelProps> = ({
     const height = heightPx;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = isDark ? 1.12 : 1.04;
     host.replaceChildren(renderer.domElement);
     badgeLayer.replaceChildren();
 
+    const bgHex = isDark ? 0x0f1218 : 0xf1f5f9;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(isDark ? 0x0f1218 : 0xf1f5f9);
+    scene.background = new THREE.Color(bgHex);
 
     const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 250);
     const span = Math.max(layout.perSide * layout.roomWidth, layout.floors * layout.roomHeight);
-    camera.position.set(span * 1.15 + 3, layout.floors * layout.roomHeight + 5, span * 1.35 + 4);
+    const floorStep = layout.roomHeight + 0.15;
+    const homeTarget = new THREE.Vector3(0, (layout.floors * layout.roomHeight) / 2.2, 0);
+    const homePosition = new THREE.Vector3(
+      span * 1.15 + 3,
+      layout.floors * layout.roomHeight + 5,
+      span * 1.35 + 4,
+    );
+    const homeSpherical = new THREE.Spherical().setFromVector3(homePosition.clone().sub(homeTarget));
+    const introSpherical = new THREE.Spherical(
+      homeSpherical.radius * 1.55,
+      Math.max(0.25, homeSpherical.phi - 0.42),
+      homeSpherical.theta - 0.85,
+    );
+    camera.position.copy(homeTarget).add(new THREE.Vector3().setFromSpherical(introSpherical));
+
+    scene.fog = new THREE.Fog(bgHex, homeSpherical.radius * 1.9, homeSpherical.radius * 4.2);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.target.set(0, (layout.floors * layout.roomHeight) / 2.2, 0);
+    controls.dampingFactor = 0.06;
+    controls.rotateSpeed = 0.75;
+    controls.zoomSpeed = 0.85;
+    controls.target.copy(homeTarget);
     controls.maxPolarAngle = Math.PI / 2.02;
 
-    scene.add(new THREE.AmbientLight(0xffffff, isDark ? 0.72 : 0.9));
-    const sun = new THREE.DirectionalLight(0xffffff, 0.75);
-    sun.position.set(12, 22, 12);
+    scene.add(new THREE.AmbientLight(0xffffff, isDark ? 0.32 : 0.4));
+    scene.add(new THREE.HemisphereLight(0xfff4e6, isDark ? 0x1b1e24 : 0xd6d3cc, isDark ? 0.85 : 0.9));
+    const sun = new THREE.DirectionalLight(0xfff1dc, isDark ? 0.95 : 0.85);
+    sun.position.set(14, 24, 10);
     scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.28);
+    fill.position.set(-12, 9, -10);
+    scene.add(fill);
 
     const grid = new THREE.GridHelper(
       44,
@@ -287,43 +290,106 @@ export const Hostel3DModel: React.FC<Hostel3DModelProps> = ({
       isDark ? 0x2a3140 : 0xcbd5e1,
       isDark ? 0x1c222e : 0xe2e8f0,
     );
+    const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
+    for (const m of gridMats) {
+      m.transparent = true;
+      m.opacity = 0.7;
+    }
     scene.add(grid);
 
-    const disposables: Array<{ dispose: () => void }> = [];
-    const builtRooms: Array<{ code: number; floor: number; mesh: THREE.Mesh; badge: HTMLDivElement }> = [];
+    const disposables: Array<{ dispose: () => void }> = [grid.geometry, ...gridMats];
+
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = 128;
+    shadowCanvas.height = 128;
+    const sctx = shadowCanvas.getContext('2d');
+    if (sctx) {
+      const g = sctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, `rgba(0,0,0,${isDark ? 0.55 : 0.22})`);
+      g.addColorStop(0.55, `rgba(0,0,0,${isDark ? 0.22 : 0.08})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      sctx.fillStyle = g;
+      sctx.fillRect(0, 0, 128, 128);
+    }
+    const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+    const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
+    const footprintX = layout.perSide * layout.roomWidth;
+    const footprintZ = layout.corridorWidth + layout.roomDepth * 2;
+    const shadowGeo = new THREE.PlaneGeometry(footprintX * 1.7 + 4, footprintZ * 1.7 + 4);
+    const contactShadow = new THREE.Mesh(shadowGeo, shadowMat);
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.position.y = 0.02;
+    contactShadow.renderOrder = -1;
+    scene.add(contactShadow);
+    disposables.push(shadowTex, shadowMat, shadowGeo);
+
+    type BuiltRoom = {
+      code: number;
+      floor: number;
+      mesh: THREE.Mesh;
+      badge: HTMLDivElement;
+      mat: THREE.MeshStandardMaterial;
+      edgeMat: THREE.LineBasicMaterial;
+      baseX: number;
+      baseY: number;
+      baseZ: number;
+      delay: number;
+      hover: number;
+      select: number;
+      badgeShown: boolean;
+      badgeCount: number;
+      badgeStatus: 'open' | 'pending' | null;
+      badgePulse: Animation | null;
+    };
+    type FloorState = { group: THREE.Group; slabMat: THREE.MeshStandardMaterial; fade: number };
+
+    const builtRooms: BuiltRoom[] = [];
     const floorGroups: Record<number, THREE.Group> = {};
+    const floorStates: Record<number, FloorState> = {};
 
     const slabGeo = new THREE.BoxGeometry(
       layout.perSide * layout.roomWidth,
       0.2,
       layout.corridorWidth,
     );
-    const slabMat = new THREE.MeshStandardMaterial({
-      color: isDark ? 0x444c5c : 0x94a3b8,
-    });
     const roomGeo = new THREE.BoxGeometry(
       layout.roomWidth - layout.gap,
       layout.roomHeight - layout.gap,
       layout.roomDepth - layout.gap,
     );
     const edgeGeo = new THREE.EdgesGeometry(roomGeo);
-    const edgeMat = new THREE.LineBasicMaterial({
-      color: isDark ? 0xffffff : 0x1e293b,
-      transparent: true,
-      opacity: isDark ? 0.78 : 0.45,
-    });
-    disposables.push(slabGeo, slabMat, roomGeo, edgeGeo, edgeMat);
+    disposables.push(slabGeo, roomGeo, edgeGeo);
+
+    const edgeBaseHex = isDark ? 0xffffff : 0x1e293b;
+    const edgeBaseOpacity = isDark ? 0.55 : 0.32;
+    const selectEmissive = new THREE.Color(isDark ? 0xffffff : 0xfff7ed);
+    const worstFor = (code: number): RoomQueryStatus =>
+      (queriesRef.current[code] || []).reduce<RoomQueryStatus>(
+        (w, q) => (STATUS_RANK[q.status] > STATUS_RANK[w] ? q.status : w),
+        'ok',
+      );
+    const floorShown = (f: number) => floorFilterRef.current === 0 || floorFilterRef.current === f;
 
     for (let f = 1; f <= layout.floors; f++) {
       const group = new THREE.Group();
       floorGroups[f] = group;
-      group.visible = floorFilterRef.current === 0 || floorFilterRef.current === f;
+      const shown = floorShown(f);
+      group.visible = shown;
       scene.add(group);
 
-      const baseY = (f - 1) * (layout.roomHeight + 0.15);
+      const baseY = (f - 1) * floorStep;
+      const slabMat = new THREE.MeshStandardMaterial({
+        color: isDark ? 0x444c5c : 0x94a3b8,
+        roughness: 0.8,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 1,
+      });
+      disposables.push(slabMat);
       const slab = new THREE.Mesh(slabGeo, slabMat);
       slab.position.y = baseY;
       group.add(slab);
+      floorStates[f] = { group, slabMat, fade: shown ? 1 : 0 };
 
       for (let n = 1; n <= layout.perSide * 2; n++) {
         const north = n <= layout.perSide;
@@ -331,24 +397,27 @@ export const Hostel3DModel: React.FC<Hostel3DModelProps> = ({
         const x = (i - (layout.perSide - 1) / 2) * layout.roomWidth;
         const z = (north ? -1 : 1) * (layout.corridorWidth / 2 + layout.roomDepth / 2);
         const code = f * 100 + n;
-
-        const list = queriesRef.current[code] || [];
-        const worst = list.reduce<RoomQueryStatus>(
-          (w, q) => (STATUS_RANK[q.status] > STATUS_RANK[w] ? q.status : w),
-          'ok',
-        );
+        const isSel = selectedRef.current === code;
 
         const mat = new THREE.MeshStandardMaterial({
-          color: STATUS_HEX[worst],
+          color: STATUS_HEX[worstFor(code)],
+          roughness: 0.42,
+          metalness: 0.06,
           transparent: true,
-          opacity: 0.86,
-          emissive: selectedRef.current === code ? 0x3b6ef5 : 0x000000,
-          emissiveIntensity: selectedRef.current === code ? 0.38 : 0,
+          opacity: 0,
+          emissive: 0x000000,
+          emissiveIntensity: 1,
         });
-        disposables.push(mat);
+        const edgeMat = new THREE.LineBasicMaterial({
+          color: edgeBaseHex,
+          transparent: true,
+          opacity: 0,
+        });
+        disposables.push(mat, edgeMat);
 
         const mesh = new THREE.Mesh(roomGeo, mat);
-        mesh.position.set(x, baseY + layout.roomHeight / 2, z);
+        mesh.position.set(x, baseY, z);
+        mesh.scale.set(1, 0.001, 1);
         mesh.userData = { code, floor: f };
         mesh.add(new THREE.LineSegments(edgeGeo, edgeMat));
         group.add(mesh);
@@ -359,9 +428,29 @@ export const Hostel3DModel: React.FC<Hostel3DModelProps> = ({
         badge.style.minWidth = '22px';
         badge.style.height = '22px';
         badge.style.display = 'none';
+        badge.style.opacity = '0';
+        badge.style.transition = 'opacity 280ms ease, background-color 320ms ease, color 320ms ease';
+        badge.style.willChange = 'left, top, opacity';
         badgeLayer.appendChild(badge);
 
-        builtRooms.push({ code, floor: f, mesh, badge });
+        builtRooms.push({
+          code,
+          floor: f,
+          mesh,
+          badge,
+          mat,
+          edgeMat,
+          baseX: x,
+          baseY,
+          baseZ: z,
+          delay: (f - 1) * 0.14 + (n - 1) * 0.035,
+          hover: 0,
+          select: isSel ? 1 : 0,
+          badgeShown: false,
+          badgeCount: 0,
+          badgeStatus: null,
+          badgePulse: null,
+        });
       }
     }
 
@@ -370,7 +459,14 @@ export const Hostel3DModel: React.FC<Hostel3DModelProps> = ({
 
     const ray = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
+    const hoverMouse = new THREE.Vector2();
+    let hoverDirty = false;
+    let pointerInside = false;
+    let hoveredCode: number | null = null;
     let downPos: [number, number] | null = null;
+
+    const pickableMeshes = () =>
+      builtRooms.filter((r) => floorShown(r.floor)).map((r) => r.mesh);
 
     const onDown = (e: PointerEvent) => {
       downPos = [e.clientX, e.clientY];
@@ -384,16 +480,49 @@ export const Hostel3DModel: React.FC<Hostel3DModelProps> = ({
         -((e.clientY - rect.top) / rect.height) * 2 + 1,
       );
       ray.setFromCamera(mouse, camera);
-      const visibleMeshes = builtRooms
-        .filter((r) => floorGroups[r.floor]?.visible)
-        .map((r) => r.mesh);
-      const hits = ray.intersectObjects(visibleMeshes, false);
+      const hits = ray.intersectObjects(pickableMeshes(), false);
       const hitCode = hits[0]?.object?.userData?.code as number | undefined;
       setSelectedCode(hitCode ?? null);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!renderer || e.buttons !== 0) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      hoverMouse.set(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      pointerInside = true;
+      hoverDirty = true;
+    };
+    const onLeave = () => {
+      pointerInside = false;
+      hoverDirty = true;
     };
 
     renderer.domElement.addEventListener('pointerdown', onDown);
     renderer.domElement.addEventListener('pointerup', onUp);
+    renderer.domElement.addEventListener('pointermove', onMove);
+    renderer.domElement.addEventListener('pointerleave', onLeave);
+
+    const reduceMotion =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let introT = 0;
+    let introActive = !reduceMotion;
+    if (reduceMotion) camera.position.copy(homePosition);
+    const onControlStart = () => {
+      introActive = false;
+    };
+    controls.addEventListener('start', onControlStart);
+
+    let lastFloorFilter = floorFilterRef.current;
+    let focusTargetY: number | null = null;
+    const focusYFor = (f: number) =>
+      f === 0 ? homeTarget.y : (f - 1) * floorStep + layout.roomHeight / 2;
+    if (lastFloorFilter !== 0) {
+      const dy = focusYFor(lastFloorFilter) - homeTarget.y;
+      controls.target.y += dy;
+      camera.position.y += dy;
+    }
 
     const onResize = () => {
       if (!host || !renderer) return;
@@ -405,37 +534,186 @@ export const Hostel3DModel: React.FC<Hostel3DModelProps> = ({
     const ro = new ResizeObserver(onResize);
     ro.observe(host);
 
+    const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const easeOutBack = (t: number) => {
+      const c1 = 1.4;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+    const damp = (current: number, target: number, rate: number, dt: number) =>
+      current + (target - current) * (1 - Math.exp(-rate * dt));
+
+    const tmpColor = new THREE.Color();
+    const tmpEmissive = new THREE.Color();
+    const sph = new THREE.Spherical();
+    const offsetVec = new THREE.Vector3();
     const projVec = new THREE.Vector3();
+    const startTime = performance.now() - (reduceMotion ? 10000 : 0);
+    let lastTime = startTime;
     let raf = 0;
+
+    const setBadgePulse = (r: BuiltRoom, status: 'open' | 'pending') => {
+      r.badgePulse?.cancel();
+      r.badgePulse = null;
+      if (typeof r.badge.animate !== 'function') return;
+      const rgb = status === 'open' ? '214, 69, 80' : '224, 168, 0';
+      r.badgePulse = r.badge.animate(
+        [
+          { boxShadow: `0 0 0 0 rgba(${rgb}, 0.6), 0 2px 6px rgba(0,0,0,0.35)` },
+          { boxShadow: `0 0 0 9px rgba(${rgb}, 0), 0 2px 6px rgba(0,0,0,0.35)` },
+        ],
+        { duration: status === 'open' ? 1500 : 2200, iterations: Infinity, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
+    };
+    const popBadge = (r: BuiltRoom) => {
+      if (typeof r.badge.animate !== 'function') return;
+      r.badge.animate(
+        [{ scale: '0.6' }, { scale: '1.25', offset: 0.55 }, { scale: '1' }],
+        { duration: 460, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
+      );
+    };
+
     const animate = () => {
       raf = requestAnimationFrame(animate);
-      controls.update();
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const elapsed = (now - startTime) / 1000;
+
+      if (floorFilterRef.current !== lastFloorFilter) {
+        lastFloorFilter = floorFilterRef.current;
+        focusTargetY = focusYFor(lastFloorFilter);
+      }
+      if (focusTargetY !== null) {
+        const nextY = damp(controls.target.y, focusTargetY, 5, dt);
+        const dy = nextY - controls.target.y;
+        controls.target.y = nextY;
+        if (!introActive) camera.position.y += dy;
+        if (Math.abs(focusTargetY - nextY) < 0.002) focusTargetY = null;
+      }
+
+      if (introActive) {
+        introT = Math.min(1, introT + dt / 1.8);
+        const k = easeInOutCubic(introT);
+        sph.set(
+          introSpherical.radius + (homeSpherical.radius - introSpherical.radius) * k,
+          introSpherical.phi + (homeSpherical.phi - introSpherical.phi) * k,
+          introSpherical.theta + (homeSpherical.theta - introSpherical.theta) * k,
+        );
+        camera.position.copy(controls.target).add(offsetVec.setFromSpherical(sph));
+        if (introT >= 1) introActive = false;
+      }
+
+      for (let f = 1; f <= layout.floors; f++) {
+        const st = floorStates[f];
+        if (!st) continue;
+        const target = floorShown(f) ? 1 : 0;
+        st.fade = damp(st.fade, target, 7, dt);
+        if (Math.abs(st.fade - target) < 0.004) st.fade = target;
+        st.group.visible = st.fade > 0.002;
+        st.group.position.y = (1 - st.fade) * -0.9;
+        st.slabMat.opacity = st.fade;
+        st.slabMat.depthWrite = st.fade > 0.98;
+      }
+
+      if (hoverDirty) {
+        hoverDirty = false;
+        let next: number | null = null;
+        if (pointerInside) {
+          ray.setFromCamera(hoverMouse, camera);
+          const hits = ray.intersectObjects(pickableMeshes(), false);
+          next = (hits[0]?.object?.userData?.code as number | undefined) ?? null;
+        }
+        if (next !== hoveredCode) {
+          hoveredCode = next;
+          if (renderer) renderer.domElement.style.cursor = next !== null ? 'pointer' : '';
+        }
+      }
+
+      const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.6);
       const cw = host.clientWidth || width;
+
       for (const r of builtRooms) {
+        const fade = floorStates[r.floor]?.fade ?? 1;
+        const grow = Math.min(1, Math.max(0, (elapsed - r.delay) / 0.75));
+        const sy = grow <= 0 ? 0.001 : Math.max(0.001, easeOutBack(grow));
+        const isSel = selectedRef.current === r.code;
+        r.hover = damp(r.hover, hoveredCode === r.code ? 1 : 0, 14, dt);
+        r.select = damp(r.select, isSel ? 1 : 0, 10, dt);
+        const lift = Math.max(r.hover * 0.6, r.select);
+
+        const s = 1 + lift * 0.025;
+        r.mesh.scale.set(s, sy * s, s);
+        r.mesh.position.set(r.baseX, r.baseY + (layout.roomHeight / 2) * sy, r.baseZ);
+
+        const worst = worstFor(r.code);
+        tmpColor.setHex(STATUS_HEX[worst]);
+        r.mat.color.lerp(tmpColor, 1 - Math.exp(-8 * dt));
+
+        const alertGlow = worst === 'open' ? 0.1 + 0.12 * pulse : worst === 'pending' ? 0.05 + 0.06 * pulse : 0;
+        tmpEmissive.setHex(STATUS_HEX[worst]).multiplyScalar(alertGlow);
+        tmpEmissive.lerp(selectEmissive, r.select * (0.16 + 0.08 * pulse) + r.hover * 0.08);
+        r.mat.emissive.lerp(tmpEmissive, 1 - Math.exp(-10 * dt));
+
+        const appear = Math.min(1, grow * 1.6);
+        r.mat.opacity = (0.8 + lift * 0.14) * appear * fade;
+        r.mat.depthWrite = fade > 0.98;
+        r.edgeMat.opacity = (edgeBaseOpacity + (0.95 - edgeBaseOpacity) * lift) * appear * fade;
+
         const list = queriesRef.current[r.code] || [];
         const count = list.length;
         projVec.setFromMatrixPosition(r.mesh.matrixWorld);
-        projVec.y += layout.roomHeight / 2 + 0.35;
+        projVec.y += (layout.roomHeight / 2) * sy + 0.35;
         projVec.project(camera);
-        const visible =
+        const onScreen =
           count > 0 &&
-          Boolean(floorGroups[r.floor]?.visible) &&
+          fade > 0.05 &&
+          grow >= 1 &&
           projVec.z >= -1 &&
           projVec.z < 1 &&
           projVec.x >= -1.05 &&
           projVec.x <= 1.05 &&
           projVec.y >= -1.05 &&
           projVec.y <= 1.05;
-        r.badge.style.display = visible ? 'block' : 'none';
-        if (visible) {
-          const worstOpen = list.some((q) => q.status === 'open');
-          r.badge.style.backgroundColor = worstOpen ? '#d64550' : '#e0a800';
-          r.badge.style.color = worstOpen ? '#ffffff' : '#111827';
-          r.badge.textContent = String(count);
+
+        if (onScreen) {
+          const status: 'open' | 'pending' = list.some((q) => q.status === 'open') ? 'open' : 'pending';
+          if (!r.badgeShown) {
+            r.badge.style.display = 'block';
+            r.badgeShown = true;
+            popBadge(r);
+          } else if (count !== r.badgeCount) {
+            popBadge(r);
+          }
+          if (status !== r.badgeStatus) {
+            r.badgeStatus = status;
+            r.badge.style.backgroundColor = status === 'open' ? '#d64550' : '#e0a800';
+            r.badge.style.color = status === 'open' ? '#ffffff' : '#111827';
+            setBadgePulse(r, status);
+          }
+          if (count !== r.badgeCount) {
+            r.badgeCount = count;
+            r.badge.textContent = String(count);
+          }
+          r.badge.style.opacity = String(Math.min(1, fade));
           r.badge.style.left = `${((projVec.x + 1) / 2) * cw}px`;
           r.badge.style.top = `${((1 - projVec.y) / 2) * height}px`;
+        } else if (r.badgeShown) {
+          r.badge.style.opacity = '0';
+          if (count === 0) {
+            r.badgeCount = 0;
+            r.badgeStatus = null;
+            r.badgePulse?.cancel();
+            r.badgePulse = null;
+          }
+          if (fade <= 0.05 || count === 0) {
+            r.badge.style.display = 'none';
+            r.badgeShown = false;
+          }
         }
       }
+
+      controls.update();
       renderer?.render(scene, camera);
     };
     animate();
@@ -445,7 +723,11 @@ export const Hostel3DModel: React.FC<Hostel3DModelProps> = ({
       ro.disconnect();
       renderer?.domElement.removeEventListener('pointerdown', onDown);
       renderer?.domElement.removeEventListener('pointerup', onUp);
+      renderer?.domElement.removeEventListener('pointermove', onMove);
+      renderer?.domElement.removeEventListener('pointerleave', onLeave);
+      controls.removeEventListener('start', onControlStart);
       controls.dispose();
+      for (const r of builtRooms) r.badgePulse?.cancel();
       for (const d of disposables) d.dispose();
       renderer?.dispose();
       badgeLayer.replaceChildren();
