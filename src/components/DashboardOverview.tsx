@@ -6,13 +6,13 @@ import {
   Box,
   ClipboardList,
   MessageSquare,
-  QrCode,
   ShieldCheck,
   Sparkles,
   UserCheck,
   Utensils,
   Wallet,
 } from 'lucide-react';
+import { LiquidButton } from '@/components/ui/liquid-glass-button';
 import { usePhase1Firebase } from '../hooks/usePhase1Firebase';
 import { usePhase3Housing } from '../hooks/usePhase3Housing';
 import { usePhase4Billing } from '../hooks/usePhase4Billing';
@@ -23,6 +23,8 @@ import { getTodayKarachiIso, isInvoiceOverdue } from '../utils/billingMath';
 import { computeFinanceReportFromLedger } from '../utils/financeMath';
 import { formatPkrFromMinor } from '../utils/format';
 import { reconcileDailyMessCounts } from '../utils/messMath';
+import { Hostel3DModel } from './Hostel3DModel';
+import { CommandResult } from '../hooks/useMaskanStore';
 
 export type AppSection =
   | 'overview'
@@ -48,6 +50,9 @@ interface DashboardOverviewProps {
   reqStore: ReturnType<typeof usePhase6Requests>;
   finance: ReturnType<typeof usePhase7Finance>;
   onNavigate: (section: AppSection) => void;
+  isDark?: boolean;
+  devTesting?: boolean;
+  onNotify?: (res: CommandResult) => void;
 }
 
 export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
@@ -58,6 +63,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   reqStore,
   finance,
   onNavigate,
+  isDark = false,
+  devTesting = false,
+  onNotify,
 }) => {
   const todayIso = useMemo(() => getTodayKarachiIso(), []);
 
@@ -119,12 +127,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button
-            onClick={() => onNavigate('setup')}
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground transition-transform hover:scale-105"
-          >
+          <LiquidButton size="default" onClick={() => onNavigate('setup')} className="text-foreground">
             Set Up or Join Hostel <ArrowRight className="size-4" />
-          </button>
+          </LiquidButton>
         </div>
       </div>
     );
@@ -147,24 +152,22 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           <p className="mt-1 text-sm text-muted-foreground">
             {fb.activeHostel.city} · {fb.activeHostel.currency} · {fb.activeHostel.timezone}
           </p>
+          <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+            Live multi-tenant workspace unifying verified resident onboarding, bed occupancy locks, Safepay PKR billing,
+            and interactive 3D maintenance tracking.
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           {fb.canReviewActiveHostel && (
-            <button
-              onClick={() => onNavigate('rooms')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-transform hover:scale-105"
-            >
+            <LiquidButton size="sm" onClick={() => onNavigate('rooms')} className="text-foreground">
               Manage Rooms &amp; Beds <ArrowRight className="size-3.5" />
-            </button>
+            </LiquidButton>
           )}
           {isStudent && (
-            <button
-              onClick={() => onNavigate('mess')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-transform hover:scale-105"
-            >
-              <QrCode className="size-3.5" /> Today&apos;s Meal Pass
-            </button>
+            <LiquidButton size="sm" onClick={() => onNavigate('mess')} className="text-foreground">
+              <Utensils className="size-3.5" /> Mess &amp; Dining
+            </LiquidButton>
           )}
         </div>
       </div>
@@ -245,6 +248,60 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       </div>
 
       {/* Role-Specific Quick Action Cards */}
+      {fb.canReviewActiveHostel && (
+        <div className="rounded-2xl border border-border bg-card/85 p-5 backdrop-blur-md">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-bold tracking-tight text-foreground">
+                3D Hostel Blueprint &amp; Live Room Badges
+              </h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Orbit across floors, inspect active room requests, resolve tickets, or customize building geometry.
+              </p>
+            </div>
+            <button
+              onClick={() => onNavigate('property')}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-foreground hover:underline"
+            >
+              Full Property Controls <ArrowRight className="size-3.5" />
+            </button>
+          </div>
+          <Hostel3DModel
+            isDark={isDark}
+            hostelName={fb.activeHostel.name}
+            rooms={housing.rooms.map((rm) => {
+              const roomBeds = housing.beds.filter((b) => b.roomId === rm.id);
+              const occ = roomBeds.filter((b) => b.status === 'occupied').length;
+              return {
+                id: rm.id,
+                number: rm.number,
+                floor: rm.floor,
+                summary: `${occ}/${roomBeds.length} beds occupied · ${formatPkrFromMinor(rm.baseRateMinor)}/mo`,
+              };
+            })}
+            requests={reqStore.requests.map((r) => ({
+              id: r.id,
+              roomId: r.roomId,
+              title: r.title,
+              status: r.status,
+              confidential: r.confidential,
+            }))}
+            allowSimulation={devTesting}
+            onResolveLiveRequest={(reqId) => {
+              const targetReq = reqStore.requests.find((r) => r.id === reqId);
+              void reqStore
+                .transitionRequest({
+                  requestId: reqId,
+                  expectedVersion: targetReq?.version ?? 1,
+                  toStatus: 'resolved',
+                  reason: 'Resolved from 3D Admin Inspector',
+                })
+                .then((res) => onNotify?.(res));
+            }}
+          />
+        </div>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {fb.canReviewActiveHostel && (
           <div className="rounded-2xl border border-border bg-card p-5 space-y-3">

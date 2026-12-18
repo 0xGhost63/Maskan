@@ -7,3 +7,4 @@ dist/
 firestore-debug.log
 .firebase/
 .vercel/
+.vercel

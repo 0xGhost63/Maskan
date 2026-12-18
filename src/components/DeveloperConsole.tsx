@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Activity, KeyRound, Lock, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { Button } from '@/components/ui/liquid-glass-button';
+import { LiquidButton } from '@/components/ui/liquid-glass-button';
 import { MaskanState } from '../data/seedData';
 import { CommandResult } from '../hooks/useMaskanStore';
 
@@ -86,13 +86,14 @@ export const DeveloperConsole: React.FC<DeveloperConsoleProps> = ({ state, onNot
                     </strong>
                   </div>
                 </div>
-                <Button
-                  variant={h.status === 'active' ? 'destructive' : 'cool'}
+                <LiquidButton
+                  variant={h.status === 'active' ? 'destructive' : 'default'}
                   size="sm"
                   onClick={() => onNotify(actions.toggleHostelStatus(h.id, suspendReason))}
+                  className={h.status === 'active' ? '' : 'text-foreground'}
                 >
                   {h.status === 'active' ? 'Suspend' : 'Resume'}
-                </Button>
+                </LiquidButton>
               </div>
             );
           })}
@@ -120,9 +121,9 @@ export const DeveloperConsole: React.FC<DeveloperConsoleProps> = ({ state, onNot
                 )}
               </div>
               {job.status === 'failed' ? (
-                <Button variant="default" size="sm" onClick={() => onNotify(actions.retryJob(job.id))}>
+                <LiquidButton variant="default" size="sm" onClick={() => onNotify(actions.retryJob(job.id))} className="text-foreground">
                   <RefreshCw className="h-3 w-3" /> Retry
-                </Button>
+                </LiquidButton>
               ) : (
                 <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
                   <ShieldCheck className="h-3.5 w-3.5" /> Healthy
@@ -151,18 +152,18 @@ export const DeveloperConsole: React.FC<DeveloperConsoleProps> = ({ state, onNot
               <div className="text-muted-foreground">Expires: {g.expiresAt}</div>
               <div className="flex gap-2">
                 {g.status === 'pending_approval' && (
-                  <Button variant="cool" size="sm" onClick={() => onNotify(actions.approveOrRevokeGrant(g.id, 'approve'))}>
+                  <LiquidButton variant="default" size="sm" onClick={() => onNotify(actions.approveOrRevokeGrant(g.id, 'approve'))} className="text-foreground">
                     Approve (Independent)
-                  </Button>
+                  </LiquidButton>
                 )}
                 {g.status === 'active' && (
-                  <Button
+                  <LiquidButton
                     variant="destructive"
                     size="sm"
                     onClick={() => onNotify(actions.approveOrRevokeGrant(g.id, 'revoke'))}
                   >
                     Revoke Grant
-                  </Button>
+                  </LiquidButton>
                 )}
               </div>
             </div>

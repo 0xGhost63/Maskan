@@ -106,7 +106,7 @@ service cloud.firestore {
 
     function isValidHostel(data) {
       return data.keys().hasAll(['name', 'city', 'ownerUid', 'status', 'timezone', 'currency', 'configVersion', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['name', 'city', 'ownerUid', 'status', 'timezone', 'currency', 'configVersion', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'city', 'address', 'category', 'floorsCount', 'totalRoomsCapacity', 'monthlyRentRateMinor', 'securityDepositMinor', 'monthlyMessRateMinor', 'dailyMessRateMinor', 'curfewTime', 'facilities', 'adminName', 'adminEmail', 'adminPhone', 'payoutAccount', 'ownerUid', 'status', 'timezone', 'currency', 'configVersion', 'createdAt', 'updatedAt']) &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
         data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
         isValidId(data.ownerUid) &&
@@ -145,7 +145,7 @@ service cloud.firestore {
 
     function isValidRegistration(data, hid, uid) {
       return data.keys().hasAll(['uid', 'hostelId', 'displayName', 'phone', 'cnicMasked', 'guardianName', 'guardianPhone', 'address', 'consentVersion', 'state', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['uid', 'hostelId', 'displayName', 'phone', 'cnicMasked', 'guardianName', 'guardianPhone', 'address', 'consentVersion', 'directoryOptIn', 'state', 'decisionReason', 'appealNote', 'reviewerUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'hostelId', 'displayName', 'email', 'phone', 'cnicMasked', 'institute', 'rollNumber', 'guardianName', 'guardianRelation', 'guardianPhone', 'address', 'preferredRoomType', 'moveInDate', 'consentVersion', 'directoryOptIn', 'state', 'decisionReason', 'appealNote', 'reviewerUid', 'createdAt', 'updatedAt']) &&
         isValidId(data.uid) && data.uid == uid &&
         isValidId(data.hostelId) && data.hostelId == hid &&
         data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
@@ -359,7 +359,7 @@ service cloud.firestore {
         isValidId(data.invoiceId) &&
         isValidId(data.studentUid) &&
         data.studentDisplayName is string && data.studentDisplayName.size() >= 1 && data.studentDisplayName.size() <= 100 &&
-        data.method in ['bank_transfer', 'cash', 'easypaisa_manual', 'jazzcash_manual'] &&
+        data.method in ['bank_transfer', 'cash', 'easypaisa_manual', 'jazzcash_manual', 'safepay_sandbox'] &&
         data.amountMinor is int && data.amountMinor > 0 && data.amountMinor <= 100000000 &&
         data.currency == 'PKR' &&
         data.referenceKey is string && data.referenceKey.size() >= 3 && data.referenceKey.size() <= 64 && data.referenceKey.matches('^[A-Z0-9_\\-]+$') &&
@@ -417,7 +417,7 @@ service cloud.firestore {
         data.serial is string && data.serial.size() >= 3 && data.serial.size() <= 40 &&
         data.amountMinor is int && data.amountMinor > 0 && data.amountMinor <= 100000000 &&
         data.currency == 'PKR' &&
-        data.method in ['bank_transfer', 'cash', 'easypaisa_manual', 'jazzcash_manual'] &&
+        data.method in ['bank_transfer', 'cash', 'easypaisa_manual', 'jazzcash_manual', 'safepay_sandbox'] &&
         data.documentState in ['issued', 'superseded'] &&
         data.kind in ['payment_receipt', 'correction_receipt'] &&
         (!('correctionOfReceiptId' in data) || isValidId(data.correctionOfReceiptId)) &&
@@ -1920,7 +1920,13 @@ service cloud.firestore {
               incoming().state in ['awaiting_payment', 'ready'] &&
               incoming().diff(existing()).affectedKeys().hasOnly(['entitlementSource', 'subscriptionId', 'planId', 'amountMinor', 'invoiceId', 'paymentVerified', 'state', 'updatedAt']))
           );
-        allow delete: if false;
+        allow delete: if isSignedIn() && isValidId(hid) && isValidId(orderId) &&
+          isHostelActive(hid) && (
+            isHostelMessStaff(hid) ||
+            isHostelFinance(hid) ||
+            isPlatformAdmin() ||
+            (isActiveMember(hid) && existing().studentUid == request.auth.uid && existing().state in ['awaiting_payment', 'cancelled'])
+          );
       }
 
       match /mealTokens/{tokenHash} {

@@ -1,6 +1,6 @@
 {
   "firestore": {
-    "database": "ai-studio-maskan-8558fe0c-3fff-4008-a55f-70ef143469a7",
+    "database": "(default)",
     "rules": "firestore.rules"
   },
   "emulators": {

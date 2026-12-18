@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { INITIAL_MASKAN_STATE, MaskanState } from '../data/seedData';
 import {
+  Bed,
   HostelRequest,
   InvoiceLine,
   LedgerEntry,
@@ -9,6 +10,7 @@ import {
   RegistrationState,
   RequestStatus,
   RequestType,
+  Room,
   VehicleStatus,
 } from '../types/maskan';
 import { isValidCnicFormat, normalizePlate } from '../utils/format';
@@ -124,17 +126,28 @@ export function useMaskanStore() {
     (payload: {
       hostelId: string;
       displayName: string;
+      email?: string;
       phone: string;
       cnic: string;
+      institute?: string;
+      rollNumber?: string;
       guardianName: string;
+      guardianRelation?: string;
       guardianPhone: string;
       guardianOccupation: string;
       address: string;
       bloodGroup?: string;
-    }): CommandResult => {
+      preferredRoomType?: string;
+      moveInDate?: string;
+      accessibilityNote?: string;
+      directoryOptIn?: boolean;
+    }): CommandResult & { studentUid?: string } => {
       const cnicValid = isValidCnicFormat(payload.cnic);
       if (!cnicValid) {
         return { ok: false, message: 'CNIC must contain exactly 13 digits (format check).' };
+      }
+      if (!payload.displayName.trim() || !payload.phone.trim() || !payload.guardianName.trim() || !payload.address.trim()) {
+        return { ok: false, message: 'Please complete all required student and guardian fields.' };
       }
       const digits = payload.cnic.replace(/\D/g, '');
       const masked = `${digits.slice(0, 5)}-****${digits.slice(9, 12)}-${digits.slice(12)}`;
@@ -147,22 +160,128 @@ export function useMaskanStore() {
             uid,
             hostelId: payload.hostelId,
             displayName: payload.displayName.trim(),
+            email: payload.email?.trim() || undefined,
             phone: payload.phone.trim(),
             cnicMasked: masked,
             cnicValidFormat: true,
+            institute: payload.institute?.trim() || undefined,
+            rollNumber: payload.rollNumber?.trim() || undefined,
             guardianName: payload.guardianName.trim(),
+            guardianRelation: payload.guardianRelation?.trim() || 'Guardian',
             guardianPhone: payload.guardianPhone.trim(),
-            guardianOccupation: payload.guardianOccupation.trim(),
+            guardianOccupation: payload.guardianOccupation.trim() || 'Not specified',
             address: payload.address.trim(),
             bloodGroup: payload.bloodGroup?.trim() || undefined,
+            preferredRoomType: payload.preferredRoomType?.trim() || undefined,
+            moveInDate: payload.moveInDate?.trim() || undefined,
+            accessibilityNote: payload.accessibilityNote?.trim() || undefined,
             consentVersion: 'v1.2',
             registrationState: 'pending',
-            directoryOptIn: true,
+            directoryOptIn: payload.directoryOptIn ?? true,
             submittedAt: new Date().toISOString().slice(0, 10),
           },
         ],
       }));
-      return { ok: true, message: 'Registration submitted (pending owner verification).' };
+      return { ok: true, message: 'Student registration submitted (pending owner verification).', studentUid: uid };
+    },
+    [],
+  );
+
+  const registerHostel = useCallback(
+    (payload: {
+      hostelName: string;
+      city: string;
+      address: string;
+      category: 'boys' | 'girls' | 'coed';
+      floorsCount: number;
+      roomsPerFloor: number;
+      monthlyRentPkr: number;
+      depositPkr: number;
+      monthlyMessPkr: number;
+      dailyMessPkr: number;
+      curfewTime: string;
+      facilities: string[];
+      adminName: string;
+      adminEmail: string;
+      adminPhone: string;
+      payoutAccount: string;
+    }): CommandResult & { hostelId?: string } => {
+      const cleanName = payload.hostelName.trim();
+      const cleanCity = payload.city.trim();
+      const cleanAddr = payload.address.trim();
+      if (cleanName.length < 2 || cleanCity.length < 2 || cleanAddr.length < 4) {
+        return { ok: false, message: 'Hostel name, city, and full address are required.' };
+      }
+      if (!payload.adminName.trim() || !payload.adminEmail.includes('@') || payload.adminPhone.trim().length < 7) {
+        return { ok: false, message: 'Enter valid admin name, email, and contact phone.' };
+      }
+      const floors = Math.min(6, Math.max(1, Math.round(payload.floorsCount || 2)));
+      const perFloor = Math.min(8, Math.max(1, Math.round(payload.roomsPerFloor || 4)));
+      const hid = `hst_${Date.now().toString(36)}`;
+      const bldId = `bld_${Date.now().toString(36)}`;
+      const rentMinor = Math.max(1000, Math.round(payload.monthlyRentPkr || 14000)) * 100;
+      const depMinor = Math.max(0, Math.round(payload.depositPkr || 5000)) * 100;
+      const monthlyMessMinor = Math.max(500, Math.round(payload.monthlyMessPkr || 6500)) * 100;
+      const dailyMessMinor = Math.max(100, Math.round(payload.dailyMessPkr || 350)) * 100;
+
+      const newRooms: Room[] = [];
+      const newBeds: Bed[] = [];
+      for (let f = 1; f <= floors; f++) {
+        for (let n = 1; n <= perFloor; n++) {
+          const rmNum = String(f * 100 + n);
+          const rmId = `rm_${hid}_${rmNum}`;
+          newRooms.push({
+            id: rmId,
+            hostelId: hid,
+            buildingId: bldId,
+            number: rmNum,
+            floor: f,
+            baseRateMinor: rentMinor,
+          });
+          newBeds.push(
+            { id: `bed_${rmId}_a`, hostelId: hid, roomId: rmId, label: `${rmNum}-A`, status: 'available' },
+            { id: `bed_${rmId}_b`, hostelId: hid, roomId: rmId, label: `${rmNum}-B`, status: 'available' },
+          );
+        }
+      }
+
+      setState((prev) => ({
+        ...prev,
+        hostels: [
+          {
+            id: hid,
+            name: cleanName,
+            city: cleanCity,
+            address: cleanAddr,
+            category: payload.category,
+            floorsCount: floors,
+            totalRoomsCapacity: newRooms.length,
+            curfewTime: payload.curfewTime || '23:00',
+            facilities: payload.facilities,
+            adminName: payload.adminName.trim(),
+            adminEmail: payload.adminEmail.trim(),
+            adminPhone: payload.adminPhone.trim(),
+            payoutAccount: payload.payoutAccount.trim() || undefined,
+            status: 'active',
+            timezone: 'Asia/Karachi',
+            currency: 'PKR',
+            monthlyRentMinor: rentMinor,
+            dailyMessRateMinor: dailyMessMinor,
+            monthlyMessRateMinor: monthlyMessMinor,
+            defaultDepositMinor: depMinor,
+          },
+          ...prev.hostels,
+        ],
+        buildings: [...prev.buildings, { id: bldId, hostelId: hid, name: 'Main Wing', floors }],
+        rooms: [...prev.rooms, ...newRooms],
+        beds: [...prev.beds, ...newBeds],
+      }));
+
+      return {
+        ok: true,
+        message: `Registered "${cleanName}" (${newRooms.length} rooms, ${newBeds.length} beds) under Admin ${payload.adminName.trim()}.`,
+        hostelId: hid,
+      };
     },
     [],
   );
@@ -534,35 +653,81 @@ export function useMaskanStore() {
     return outcome;
   }, []);
 
-  const orderMeal = useCallback((hostelId: string, studentUid: string, slot: MealOrder['slot']): CommandResult => {
-    let outcome: CommandResult = { ok: true, message: 'One-use meal QR token issued.' };
+  const orderMeal = useCallback(
+    (
+      hostelId: string,
+      studentUid: string,
+      slot: MealOrder['slot'],
+      paidOverride?: { amountMinor: number; paymentReference: string },
+    ): CommandResult => {
+      let outcome: CommandResult = { ok: true, message: 'Mess payment recorded.' };
+      setState((prev) => {
+        const hostel = prev.hostels.find((h) => h.id === hostelId);
+        if (!hostel) return prev;
+        const sub = prev.messSubscriptions.find(
+          (m) => m.hostelId === hostelId && m.studentUid === studentUid && m.state === 'active',
+        );
+        const tokenCode = paidOverride?.paymentReference || `MESS-${Date.now().toString(36).toUpperCase()}-${slot[0].toUpperCase()}`;
+        const amountMinor = paidOverride ? paidOverride.amountMinor : sub ? 0 : hostel.dailyMessRateMinor;
+        const order: MealOrder = {
+          id: `meal_${Date.now().toString(36)}`,
+          hostelId,
+          studentUid,
+          localDate: new Date().toISOString().slice(0, 10),
+          slot,
+          entitlementSource: paidOverride ? 'daily_paid' : sub ? 'subscription' : 'daily_paid',
+          amountMinor,
+          tokenCode,
+          paymentReference: paidOverride?.paymentReference,
+          state: 'issued',
+        };
+        const ledgerEntries =
+          amountMinor > 0
+            ? [
+                {
+                  id: `led_mess_${Date.now().toString(36)}`,
+                  hostelId,
+                  sourceType: 'payment' as const,
+                  sourceId: order.id,
+                  description: `Mess Payment (${slot}) · ${tokenCode}`,
+                  effectiveAt: order.localDate,
+                  postings: [
+                    { account: 'Cash' as const, debitMinor: amountMinor, creditMinor: 0 },
+                    { account: 'Mess Revenue' as const, debitMinor: 0, creditMinor: amountMinor },
+                  ],
+                },
+                ...prev.ledger,
+              ]
+            : prev.ledger;
+        outcome = {
+          ok: true,
+          message:
+            amountMinor === 0
+              ? `Covered by monthly mess plan! ${slot} pass ${tokenCode} recorded.`
+              : `Mess payment for ${slot} (${tokenCode}) recorded.`,
+        };
+        return { ...prev, mealOrders: [order, ...prev.mealOrders], ledger: ledgerEntries };
+      });
+      return outcome;
+    },
+    [],
+  );
+
+  const deleteMealOrder = useCallback((hostelId: string, orderId: string): CommandResult => {
+    let removed = false;
     setState((prev) => {
-      const hostel = prev.hostels.find((h) => h.id === hostelId);
-      if (!hostel) return prev;
-      const sub = prev.messSubscriptions.find(
-        (m) => m.hostelId === hostelId && m.studentUid === studentUid && m.state === 'active',
-      );
-      const tokenCode = `MSK-QR-${Math.floor(1000 + Math.random() * 9000)}-${slot[0].toUpperCase()}`;
-      const order: MealOrder = {
-        id: `meal_${Date.now().toString(36)}`,
-        hostelId,
-        studentUid,
-        localDate: new Date().toISOString().slice(0, 10),
-        slot,
-        entitlementSource: sub ? 'subscription' : 'daily_paid',
-        amountMinor: sub ? 0 : hostel.dailyMessRateMinor,
-        tokenCode,
-        state: 'issued',
+      const target = prev.mealOrders.find((m) => m.id === orderId && m.hostelId === hostelId);
+      if (!target) return prev;
+      removed = true;
+      return {
+        ...prev,
+        mealOrders: prev.mealOrders.filter((m) => m.id !== orderId),
+        ledger: prev.ledger.filter((l) => l.sourceId !== orderId),
       };
-      outcome = {
-        ok: true,
-        message: sub
-          ? `Covered by monthly mess plan! One-use token ${tokenCode} issued (no double charge).`
-          : `Daily ${slot} token ${tokenCode} issued.`,
-      };
-      return { ...prev, mealOrders: [order, ...prev.mealOrders] };
     });
-    return outcome;
+    return removed
+      ? { ok: true, message: 'Mess payment entry deleted and ledger entry undone.' }
+      : { ok: false, message: 'Mess payment entry not found.' };
   }, []);
 
   const redeemMealToken = useCallback((hostelId: string, tokenInput: string): CommandResult => {
@@ -688,7 +853,7 @@ export function useMaskanStore() {
         hostelId,
         sourceType: 'payroll',
         sourceId: `${staffId}_${period}`,
-        description: `Salary Payout — ${member.name} (${period})`,
+        description: `Salary Payout: ${member.name} (${period})`,
         effectiveAt: new Date().toISOString().slice(0, 10),
         postings: [
           { account: 'Salary Expense', debitMinor: member.salaryMinor, creditMinor: 0 },
@@ -840,6 +1005,7 @@ export function useMaskanStore() {
   return {
     state,
     resetDemo,
+    registerHostel,
     registerStudent,
     reviewRegistration,
     assignBed,
@@ -853,6 +1019,7 @@ export function useMaskanStore() {
     generateMonthlyInvoices,
     refundDeposit,
     orderMeal,
+    deleteMealOrder,
     redeemMealToken,
     createRequest,
     transitionRequest,

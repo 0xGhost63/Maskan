@@ -195,7 +195,7 @@ export function evaluateCheckInWindowDecision(input: {
       eventId,
       status: 'unknown',
       shouldEmitNewReminder: false,
-      note: 'Network or location unavailable — marked unknown, never penalized as absent.',
+      note: 'Network or location unavailable: marked unknown, never penalized as absent.',
     };
   }
 

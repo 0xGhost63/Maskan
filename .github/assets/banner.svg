@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="Maskan — Modern Hostel Operations &amp; Resident Experience">
+  <defs>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09090b" />
+      <stop offset="55%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#09090b" />
+    </linearGradient>
+    <radialGradient id="glow-emerald" cx="18%" cy="22%" r="52%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-indigo" cx="85%" cy="78%" r="55%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accent-line" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0" />
+      <stop offset="30%" stop-color="#10b981" stop-opacity="0.85" />
+      <stop offset="70%" stop-color="#6366f1" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="logo-box" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#18181b" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <!-- Outer card -->
+  <rect x="8" y="8" width="1184" height="324" rx="24" fill="url(#bg-grad)" stroke="#27272a" stroke-width="1.5" />
+  <rect x="8" y="8" width="1184" height="324" rx="24" fill="url(#grid)" />
+  <rect x="8" y="8" width="1184" height="324" rx="24" fill="url(#glow-emerald)" />
+  <rect x="8" y="8" width="1184" height="324" rx="24" fill="url(#glow-indigo)" />
+
+  <!-- Top accent shimmer -->
+  <rect x="140" y="8" width="920" height="2" fill="url(#accent-line)" />
+
+  <!-- Decorative subtle architectural rings on right -->
+  <g opacity="0.16" stroke="#94a3b8" fill="none">
+    <circle cx="1040" cy="150" r="118" stroke-width="1" stroke-dasharray="6 8" />
+    <circle cx="1040" cy="150" r="82" stroke-width="1" />
+    <path d="M 995 190 V 132 L 1040 102 L 1085 132 V 190" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M 1022 190 V 154 L 1040 141 L 1058 154 V 190" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Maskan Icon Badge -->
+  <g transform="translate(68, 66)">
+    <rect x="0" y="0" width="96" height="96" rx="22" fill="url(#logo-box)" stroke="#3f3f46" stroke-width="1.5" />
+    <g transform="translate(14, 14) scale(0.265)">
+      <path d="M40 212V92l88-54 88 52v120" fill="none" stroke="#f8fafc" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M90 212v-72l38-25 38 25v72" fill="none" stroke="#10b981" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="128" cy="76" r="12" fill="#f8fafc" />
+    </g>
+  </g>
+
+  <!-- Status Pill -->
+  <g transform="translate(188, 68)">
+    <rect x="0" y="0" width="222" height="28" rx="14" fill="#10b981" fill-opacity="0.14" stroke="#10b981" stroke-opacity="0.4" stroke-width="1" />
+    <circle cx="16" cy="14" r="4.5" fill="#10b981" />
+    <text x="30" y="18.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#6ee7b7" letter-spacing="0.4">HOSTEL OPERATIONS SUITE • v2.0</text>
+  </g>
+
+  <!-- Title & Tagline -->
+  <text x="188" y="144" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="52" font-weight="800" fill="#f8fafc" letter-spacing="-1">Maskan</text>
+  <text x="188" y="182" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="400" fill="#cbd5e1">Friendly, modern hostel management for residents, owners &amp; operators.</text>
+
+  <!-- Divider -->
+  <line x1="68" y1="224" x2="1132" y2="224" stroke="#27272a" stroke-width="1" />
+
+  <!-- Feature Pills -->
+  <g transform="translate(68, 248)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="600">
+    <g transform="translate(0, 0)">
+      <rect width="166" height="36" rx="10" fill="#18181b" stroke="#27272a" stroke-width="1" />
+      <circle cx="18" cy="18" r="4" fill="#10b981" />
+      <text x="32" y="23" fill="#e2e8f0">Residents &amp; Rooms</text>
+    </g>
+    <g transform="translate(182, 0)">
+      <rect width="176" height="36" rx="10" fill="#18181b" stroke="#27272a" stroke-width="1" />
+      <circle cx="18" cy="18" r="4" fill="#38bdf8" />
+      <text x="32" y="23" fill="#e2e8f0">Rent &amp; Deposits</text>
+    </g>
+    <g transform="translate(374, 0)">
+      <rect width="166" height="36" rx="10" fill="#18181b" stroke="#27272a" stroke-width="1" />
+      <circle cx="18" cy="18" r="4" fill="#f59e0b" />
+      <text x="32" y="23" fill="#e2e8f0">Mess &amp; Dining</text>
+    </g>
+    <g transform="translate(556, 0)">
+      <rect width="184" height="36" rx="10" fill="#18181b" stroke="#27272a" stroke-width="1" />
+      <circle cx="18" cy="18" r="4" fill="#818cf8" />
+      <text x="32" y="23" fill="#e2e8f0">3D Floor Explorer</text>
+    </g>
+    <g transform="translate(756, 0)">
+      <rect width="184" height="36" rx="10" fill="#18181b" stroke="#27272a" stroke-width="1" />
+      <circle cx="18" cy="18" r="4" fill="#34d399" />
+      <text x="32" y="23" fill="#e2e8f0">Safepay Checkout</text>
+    </g>
+  </g>
+</svg>

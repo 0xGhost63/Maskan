@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -846,6 +847,22 @@ export function usePhase5Mess({
     [user, activeHostel, loadMessData, onRefreshParent],
   );
 
+  const deleteMealOrder = useCallback(
+    async (orderId: string): Promise<CommandResult> => {
+      if (!user || !activeHostel) return { ok: false, message: 'Sign in first.' };
+      const hid = activeHostel.id;
+      try {
+        await deleteDoc(doc(db, 'hostels', hid, 'mealOrders', orderId));
+        await loadMessData();
+        if (onRefreshParent) await onRefreshParent();
+        return { ok: true, message: 'Deleted mess payment/order entry.' };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `hostels/${hid}/mealOrders/${orderId}`);
+      }
+    },
+    [user, activeHostel, loadMessData, onRefreshParent],
+  );
+
   return {
     loadingMess,
     canManageMessPlans,
@@ -865,5 +882,6 @@ export function usePhase5Mess({
     redeemMealToken,
     manualFallbackRedeem,
     cancelMeal,
+    deleteMealOrder,
   };
 }

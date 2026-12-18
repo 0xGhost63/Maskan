@@ -446,7 +446,7 @@ export function usePhase9PropertySafety(params: {
       expiresAtIso: ownConsent?.expiresAtIso ?? addDaysIso(todayIso, 30),
       reminderTriggered: false,
       note: payload.simulateOffline
-        ? 'Offline/network error — recorded as unknown without penalty'
+        ? 'Offline/network error: recorded as unknown without penalty'
         : (payload.note?.trim() || 'Manual return confirmation (no GPS history stored)').slice(0, 200),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),

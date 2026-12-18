@@ -275,7 +275,7 @@ export const INITIAL_MASKAN_STATE: MaskanState = {
       hostelId: 'hst_alnoor_lhr',
       sourceType: 'deposit',
       sourceId: 'dep_hamza',
-      description: 'Security Deposit Held (Hamza Tariq — Liability)',
+      description: 'Security Deposit Held (Hamza Tariq, Liability)',
       effectiveAt: '2026-11-02',
       postings: [
         { account: 'Cash', debitMinor: 500000, creditMinor: 0 },
@@ -370,7 +370,7 @@ export const INITIAL_MASKAN_STATE: MaskanState = {
       roomId: 'rm_101',
       type: 'staff_complaint',
       title: 'Confidential conduct report (Owner-only)',
-      details: 'Reported late-night gate rudeness — restricted to Owner/Independent Manager.',
+      details: 'Reported late-night gate rudeness; restricted to Owner/Independent Manager.',
       confidential: true,
       status: 'in_review',
       version: 1,

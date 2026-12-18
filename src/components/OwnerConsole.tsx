@@ -8,11 +8,13 @@ import {
   CreditCard,
   FileCheck2,
   MessageSquareWarning,
-  QrCode,
+  PlusCircle,
   Receipt,
   ShieldAlert,
+  Trash2,
   UserCheck,
   Users,
+  Utensils,
   Wallet,
 } from 'lucide-react';
 import { MaskanState } from '../data/seedData';
@@ -25,10 +27,19 @@ import {
   VehicleStatus,
 } from '../types/maskan';
 import { formatPkrFromMinor } from '../utils/format';
-import { QrCodeBadge } from './QrCodeBadge';
-import { Button } from '@/components/ui/liquid-glass-button';
+import { SafepayGatewayTarget } from '../utils/safepayClient';
+import { Hostel3DModel } from './Hostel3DModel';
+import { LiquidButton } from '@/components/ui/liquid-glass-button';
 
-export type OwnerTab = 'overview' | 'onboarding' | 'housing' | 'billing' | 'mess' | 'requests' | 'finance';
+export type OwnerTab =
+  | 'overview'
+  | 'register'
+  | 'onboarding'
+  | 'housing'
+  | 'billing'
+  | 'mess'
+  | 'requests'
+  | 'finance';
 
 interface OwnerConsoleProps {
   hostel: Hostel;
@@ -37,7 +48,29 @@ interface OwnerConsoleProps {
   activeTab?: OwnerTab;
   onTabChange?: (tab: OwnerTab) => void;
   hideInternalTabs?: boolean;
+  isDark?: boolean;
+  allowSimulation?: boolean;
+  onHostelRegistered?: (hostelId: string) => void;
+  onOpenSafepay?: (target: SafepayGatewayTarget) => void;
   actions: {
+    registerHostel?: (payload: {
+      hostelName: string;
+      city: string;
+      address: string;
+      category: 'boys' | 'girls' | 'coed';
+      floorsCount: number;
+      roomsPerFloor: number;
+      monthlyRentPkr: number;
+      depositPkr: number;
+      monthlyMessPkr: number;
+      dailyMessPkr: number;
+      curfewTime: string;
+      facilities: string[];
+      adminName: string;
+      adminEmail: string;
+      adminPhone: string;
+      payoutAccount: string;
+    }) => CommandResult & { hostelId?: string };
     reviewRegistration: (uid: string, nextState: RegistrationState, reason?: string) => CommandResult;
     assignBed: (hostelId: string, studentUid: string, bedId: string) => CommandResult;
     checkoutBed: (hostelId: string, bedId: string) => CommandResult;
@@ -47,6 +80,7 @@ interface OwnerConsoleProps {
     reversePayment: (paymentId: string) => CommandResult;
     generateMonthlyInvoices: (hostelId: string, period: string) => CommandResult;
     refundDeposit: (hostelId: string, studentUid: string, amountMinor: number) => CommandResult;
+    deleteMealOrder?: (hostelId: string, orderId: string) => CommandResult;
     redeemMealToken: (hostelId: string, tokenInput: string) => CommandResult;
     transitionRequest: (
       requestId: string,
@@ -67,6 +101,10 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
   activeTab,
   onTabChange,
   hideInternalTabs = false,
+  isDark = false,
+  allowSimulation = true,
+  onHostelRegistered,
+  onOpenSafepay,
   actions,
 }) => {
   const [internalTab, setInternalTab] = useState<OwnerTab>('overview');
@@ -79,12 +117,30 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
   const [assignStudentUid, setAssignStudentUid] = useState<string>('');
   const [assignBedId, setAssignBedId] = useState<string>('');
   const [gatePlate, setGatePlate] = useState<string>('');
-  const [qrInput, setQrInput] = useState<string>('');
+  const [messStudentUid, setMessStudentUid] = useState<string>('');
+  const [messSlot, setMessSlot] = useState<MealOrder['slot']>('lunch');
   const [billingPeriod, setBillingPeriod] = useState<string>('2026-12');
   const [announcementTitle, setAnnouncementTitle] = useState<string>('');
   const [announcementBody, setAnnouncementBody] = useState<string>('');
   const [expenseDesc, setExpenseDesc] = useState<string>('');
   const [expensePkr, setExpensePkr] = useState<string>('');
+
+  const [adminName, setAdminName] = useState<string>('');
+  const [adminEmail, setAdminEmail] = useState<string>('');
+  const [adminPhone, setAdminPhone] = useState<string>('+923');
+  const [payoutAccount, setPayoutAccount] = useState<string>('');
+  const [hostelNameInput, setHostelNameInput] = useState<string>('');
+  const [hostelCity, setHostelCity] = useState<string>('Lahore');
+  const [hostelAddress, setHostelAddress] = useState<string>('');
+  const [hostelCategory, setHostelCategory] = useState<'boys' | 'girls' | 'coed'>('boys');
+  const [floorsCount, setFloorsCount] = useState<number>(3);
+  const [roomsPerFloor, setRoomsPerFloor] = useState<number>(4);
+  const [monthlyRentPkr, setMonthlyRentPkr] = useState<number>(15000);
+  const [depositPkr, setDepositPkr] = useState<number>(10000);
+  const [monthlyMessPkr, setMonthlyMessPkr] = useState<number>(6500);
+  const [dailyMessPkr, setDailyMessPkr] = useState<number>(300);
+  const [curfewTime, setCurfewTime] = useState<string>('23:00');
+  const [facilities, setFacilities] = useState<string[]>(['WiFi', 'CCTV', 'Generator']);
 
   const students = useMemo(
     () => state.students.filter((s) => s.hostelId === hostel.id),
@@ -165,13 +221,14 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
   const studentName = (uid?: string) => students.find((s) => s.uid === uid)?.displayName ?? 'Unassigned';
 
   const tabs: { id: OwnerTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'overview', label: 'Overview & Room Map', icon: <Building2 className="h-4 w-4" /> },
-    { id: 'onboarding', label: 'Residents & ID Review', icon: <UserCheck className="h-4 w-4" /> },
-    { id: 'housing', label: 'Beds & Vehicles', icon: <BedDouble className="h-4 w-4" /> },
-    { id: 'billing', label: 'Rent & Deposits', icon: <Receipt className="h-4 w-4" /> },
-    { id: 'mess', label: 'Mess & QR', icon: <QrCode className="h-4 w-4" /> },
-    { id: 'requests', label: 'Requests & Rules', icon: <MessageSquareWarning className="h-4 w-4" /> },
-    { id: 'finance', label: 'Staff & Ledger', icon: <Wallet className="h-4 w-4" /> },
+    { id: 'overview', label: 'Overview', icon: <Building2 className="h-4 w-4" /> },
+    { id: 'register', label: 'Register Hostel', icon: <PlusCircle className="h-4 w-4" /> },
+    { id: 'onboarding', label: 'Residents', icon: <UserCheck className="h-4 w-4" /> },
+    { id: 'housing', label: 'Rooms', icon: <BedDouble className="h-4 w-4" /> },
+    { id: 'billing', label: 'Billing', icon: <Receipt className="h-4 w-4" /> },
+    { id: 'mess', label: 'Mess & Dining', icon: <Utensils className="h-4 w-4" /> },
+    { id: 'requests', label: 'Requests', icon: <MessageSquareWarning className="h-4 w-4" /> },
+    { id: 'finance', label: 'Ledger', icon: <Wallet className="h-4 w-4" /> },
   ];
 
   const isSuspended = hostel.status === 'suspended';
@@ -209,6 +266,43 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
 
       {tab === 'overview' && (
         <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card/85 p-5 backdrop-blur-md">
+            <div className="max-w-2xl space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold tracking-tight text-foreground">{hostel.name}</h2>
+                <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-emerald-700 dark:text-emerald-300">
+                  {hostel.category ? `${hostel.category} hostel` : 'Active Residence'} · {hostel.city}
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Live command center for CNIC-verified student admissions, atomic bed inventory, Safepay PKR rent &amp;
+                mess billing, and separated refundable security deposits.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1 text-[11px] text-muted-foreground">
+                <span>Daily Mess: {formatPkrFromMinor(hostel.dailyMessRateMinor)}</span>
+                <span>·</span>
+                <span>Monthly Mess: {formatPkrFromMinor(hostel.monthlyMessRateMinor)}</span>
+                {hostel.curfewTime && (
+                  <>
+                    <span>·</span>
+                    <span>Gate Curfew: {hostel.curfewTime}</span>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <LiquidButton size="sm" onClick={() => setTab('register')} className="text-foreground">
+                <PlusCircle className="h-3.5 w-3.5" /> Register Hostel
+              </LiquidButton>
+              <LiquidButton variant="outline" size="sm" onClick={() => setTab('onboarding')} className="text-foreground">
+                Review Residents
+              </LiquidButton>
+              <LiquidButton variant="outline" size="sm" onClick={() => setTab('mess')} className="text-foreground">
+                Mess Payments
+              </LiquidButton>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <div className="rounded-xl border border-border bg-card/85 p-4 backdrop-blur-sm">
               <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Physical Beds</div>
@@ -240,6 +334,45 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
               </div>
               <div className="mt-1 text-xs text-muted-foreground">Held separately from rent revenue</div>
             </div>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card/85 p-5 backdrop-blur-md">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold tracking-tight text-foreground">
+                  Interactive 3D Hostel Model &amp; Room Alerts
+                </h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Click any room block to view open queries, toggle floors, customize building dimensions, or resolve tickets.
+                </p>
+              </div>
+            </div>
+            <Hostel3DModel
+              isDark={isDark}
+              hostelName={hostel.name}
+              rooms={rooms.map((rm) => {
+                const roomBeds = beds.filter((b) => b.roomId === rm.id);
+                const occ = roomBeds.filter((b) => b.status === 'occupied').length;
+                return {
+                  id: rm.id,
+                  number: rm.number,
+                  floor: rm.floor,
+                  summary: `${occ}/${roomBeds.length} beds occupied · ${formatPkrFromMinor(rm.baseRateMinor)}/mo`,
+                };
+              })}
+              requests={requests.map((r) => ({
+                id: r.id,
+                roomId: r.roomId,
+                title: r.title,
+                status: r.status,
+                confidential: r.confidential,
+              }))}
+              allowSimulation={allowSimulation}
+              seedDemoQueries
+              onResolveLiveRequest={(reqId) =>
+                onNotify(actions.transitionRequest(reqId, 'resolved', 'Resolved from 3D Room Inspector'))
+              }
+            />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-3">
@@ -314,7 +447,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
               {selectedRoomId ? (
                 <div className="mt-3 space-y-3">
                   <div className="text-sm font-medium text-foreground">
-                    Room {rooms.find((r) => r.id === selectedRoomId)?.number} — Active Requests &amp; Complaints
+                    Room {rooms.find((r) => r.id === selectedRoomId)?.number}: Active Requests &amp; Complaints
                   </div>
                   {(openRequestsByRoom.get(selectedRoomId) ?? []).length === 0 ? (
                     <p className="rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
@@ -418,29 +551,30 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="cool"
+                  <LiquidButton
                     size="sm"
                     onClick={() => onNotify(actions.reviewRegistration(s.uid, 'verified', 'Documents visually verified'))}
+                    className="text-foreground"
                   >
                     Approve
-                  </Button>
-                  <Button
+                  </LiquidButton>
+                  <LiquidButton
                     variant="outline"
                     size="sm"
                     onClick={() =>
                       onNotify(actions.reviewRegistration(s.uid, 'needs_correction', 'Please re-upload clearer CNIC'))
                     }
+                    className="text-foreground"
                   >
                     Request Correction
-                  </Button>
-                  <Button
+                  </LiquidButton>
+                  <LiquidButton
                     variant="destructive"
                     size="sm"
                     onClick={() => onNotify(actions.reviewRegistration(s.uid, 'rejected', 'Policy mismatch'))}
                   >
                     Reject
-                  </Button>
+                  </LiquidButton>
                 </div>
               </div>
             ))}
@@ -479,16 +613,16 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                   </option>
                 ))}
               </select>
-              <Button
-                variant="cool"
+              <LiquidButton
                 size="sm"
                 onClick={() => {
                   if (!assignStudentUid || !assignBedId) return;
                   onNotify(actions.assignBed(hostel.id, assignStudentUid, assignBedId));
                 }}
+                className="text-foreground"
               >
                 Assign Bed
-              </Button>
+              </LiquidButton>
             </div>
             <div className="divide-y divide-border">
               {beds.map((b) => (
@@ -500,13 +634,14 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                     </span>
                   </div>
                   {b.status === 'occupied' && (
-                    <Button
+                    <LiquidButton
                       variant="outline"
                       size="sm"
                       onClick={() => onNotify(actions.checkoutBed(hostel.id, b.id))}
+                      className="text-foreground"
                     >
                       Check Out
-                    </Button>
+                    </LiquidButton>
                   )}
                 </div>
               ))}
@@ -533,16 +668,16 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                   </div>
                   {v.status === 'pending' && (
                     <div className="flex gap-1.5">
-                      <Button variant="cool" size="sm" onClick={() => onNotify(actions.reviewVehicle(v.id, 'approved'))}>
+                      <LiquidButton size="sm" onClick={() => onNotify(actions.reviewVehicle(v.id, 'approved'))} className="text-foreground">
                         Approve
-                      </Button>
-                      <Button
+                      </LiquidButton>
+                      <LiquidButton
                         variant="destructive"
                         size="sm"
                         onClick={() => onNotify(actions.reviewVehicle(v.id, 'rejected'))}
                       >
                         Reject
-                      </Button>
+                      </LiquidButton>
                     </div>
                   )}
                 </div>
@@ -558,20 +693,21 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                   placeholder="Enter plate (e.g. LEA-22-4910)"
                   className="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
                 />
-                <Button
-                  variant="default"
+                <LiquidButton
                   size="sm"
                   onClick={() => onNotify(actions.recordGateEvent(hostel.id, gatePlate, 'in'))}
+                  className="text-foreground"
                 >
                   Log IN
-                </Button>
-                <Button
+                </LiquidButton>
+                <LiquidButton
                   variant="outline"
                   size="sm"
                   onClick={() => onNotify(actions.recordGateEvent(hostel.id, gatePlate, 'out'))}
+                  className="text-foreground"
                 >
                   Log OUT
-                </Button>
+                </LiquidButton>
               </div>
               <div className="mt-3 space-y-1.5">
                 {gateEvents.slice(0, 4).map((g) => (
@@ -584,7 +720,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                     }`}
                   >
                     <span>
-                      <strong>{g.plate}</strong> ({g.direction.toUpperCase()}) {g.flaggedUnknown && '— FLAGGED UNKNOWN'}
+                      <strong>{g.plate}</strong> ({g.direction.toUpperCase()}) {g.flaggedUnknown && ': FLAGGED UNKNOWN'}
                     </span>
                     <span className="text-muted-foreground">{g.observedAt}</span>
                   </div>
@@ -613,13 +749,13 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                 onChange={(e) => setBillingPeriod(e.target.value)}
                 className="w-28 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
               />
-              <Button
-                variant="cool"
+              <LiquidButton
                 size="sm"
                 onClick={() => onNotify(actions.generateMonthlyInvoices(hostel.id, billingPeriod))}
+                className="text-foreground"
               >
                 Generate Invoices
-              </Button>
+              </LiquidButton>
             </div>
           </div>
 
@@ -658,14 +794,14 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                   )}
                   <div className="flex gap-2 pt-1">
                     {p.state === 'submitted' && (
-                      <Button variant="cool" size="sm" onClick={() => onNotify(actions.verifyPayment(p.id))}>
+                      <LiquidButton size="sm" onClick={() => onNotify(actions.verifyPayment(p.id))} className="text-foreground">
                         Verify &amp; Issue Receipt
-                      </Button>
+                      </LiquidButton>
                     )}
                     {p.state === 'verified' && (
-                      <Button variant="destructive" size="sm" onClick={() => onNotify(actions.reversePayment(p.id))}>
+                      <LiquidButton variant="destructive" size="sm" onClick={() => onNotify(actions.reversePayment(p.id))}>
                         Reverse Entry
-                      </Button>
+                      </LiquidButton>
                     )}
                   </div>
                 </div>
@@ -682,7 +818,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                   >
                     <div>
                       <div className="font-semibold text-foreground">
-                        {studentName(inv.studentUid)} — {inv.period}
+                        {studentName(inv.studentUid)} ({inv.period})
                       </div>
                       <div className="text-muted-foreground">
                         Total: {formatPkrFromMinor(inv.totalMinor)} · Paid: {formatPkrFromMinor(inv.paidMinor)} ·
@@ -720,13 +856,14 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                       </div>
                     </div>
                     {d.heldMinor > 0 && (
-                      <Button
+                      <LiquidButton
                         variant="outline"
                         size="sm"
                         onClick={() => onNotify(actions.refundDeposit(hostel.id, d.studentUid, d.heldMinor))}
+                        className="text-foreground"
                       >
                         Refund Full Deposit
-                      </Button>
+                      </LiquidButton>
                     )}
                   </div>
                 ))}
@@ -736,64 +873,370 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
         </div>
       )}
 
+      {tab === 'register' && (
+        <div className="space-y-6 rounded-xl border border-border bg-card/85 p-6 backdrop-blur-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+            <div>
+              <h3 className="text-base font-bold tracking-tight text-foreground">
+                Admin &amp; Hostel Registration Form
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Provide administrator details, hostel address, capacity, room &amp; mess pricing in PKR, and facilities.
+              </p>
+            </div>
+            <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-secondary-foreground">
+              Creates Active Hostel &amp; Rooms
+            </span>
+          </div>
+
+          <div className="space-y-4">
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              1. Administrator Details
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Admin Full Name *</span>
+                <input
+                  value={adminName}
+                  onChange={(e) => setAdminName(e.target.value)}
+                  placeholder="Tariq Mahmood"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Admin Email</span>
+                <input
+                  type="email"
+                  value={adminEmail}
+                  onChange={(e) => setAdminEmail(e.target.value)}
+                  placeholder="admin@hostel.pk"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Admin Mobile *</span>
+                <input
+                  value={adminPhone}
+                  onChange={(e) => setAdminPhone(e.target.value)}
+                  placeholder="+923001122334"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Payout Bank / IBAN / Wallet</span>
+                <input
+                  value={payoutAccount}
+                  onChange={(e) => setPayoutAccount(e.target.value)}
+                  placeholder="Meezan PK04... / Safepay Merchant"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="space-y-4 border-t border-border pt-4">
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              2. Hostel Location &amp; Capacity
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Hostel Name *</span>
+                <input
+                  value={hostelNameInput}
+                  onChange={(e) => setHostelNameInput(e.target.value)}
+                  placeholder="Margalla Scholars Residence"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">City *</span>
+                <input
+                  value={hostelCity}
+                  onChange={(e) => setHostelCity(e.target.value)}
+                  placeholder="Islamabad / Lahore / Karachi"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Hostel Category</span>
+                <select
+                  value={hostelCategory}
+                  onChange={(e) => setHostelCategory(e.target.value as 'boys' | 'girls' | 'coed')}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                >
+                  <option value="boys">Boys Hostel</option>
+                  <option value="girls">Girls Hostel</option>
+                  <option value="coed">Co-ed / Executive</option>
+                </select>
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Curfew / Gate Closing Time</span>
+                <input
+                  type="time"
+                  value={curfewTime}
+                  onChange={(e) => setCurfewTime(e.target.value)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                />
+              </label>
+              <label className="space-y-1 text-xs sm:col-span-2">
+                <span className="font-medium text-muted-foreground">Full Hostel Street Address *</span>
+                <input
+                  value={hostelAddress}
+                  onChange={(e) => setHostelAddress(e.target.value)}
+                  placeholder="Plot 14, Sector H-11/4, Near University Road"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Floors (1-6)</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={6}
+                  value={floorsCount}
+                  onChange={(e) => setFloorsCount(Math.max(1, Math.min(6, Number(e.target.value) || 1)))}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Rooms per Floor (1-10)</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={roomsPerFloor}
+                  onChange={(e) => setRoomsPerFloor(Math.max(1, Math.min(10, Number(e.target.value) || 1)))}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="space-y-4 border-t border-border pt-4">
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              3. Rent, Security Deposit &amp; Mess Fee Schedule (PKR)
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Monthly Base Rent (PKR)</span>
+                <input
+                  type="number"
+                  min={1000}
+                  value={monthlyRentPkr}
+                  onChange={(e) => setMonthlyRentPkr(Number(e.target.value) || 0)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Security Deposit (PKR)</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={depositPkr}
+                  onChange={(e) => setDepositPkr(Number(e.target.value) || 0)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Monthly Mess Plan (PKR)</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={monthlyMessPkr}
+                  onChange={(e) => setMonthlyMessPkr(Number(e.target.value) || 0)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Single Meal Rate (PKR)</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={dailyMessPkr}
+                  onChange={(e) => setDailyMessPkr(Number(e.target.value) || 0)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+                />
+              </label>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-medium text-muted-foreground">Included Hostel Facilities</div>
+              <div className="flex flex-wrap gap-2">
+                {['WiFi', 'CCTV', 'Laundry', 'Generator', 'AC Rooms', 'Parking', 'Biometric Gate', 'Study Lounge'].map(
+                  (fac) => {
+                    const checked = facilities.includes(fac);
+                    return (
+                      <button
+                        key={fac}
+                        type="button"
+                        onClick={() =>
+                          setFacilities((prev) =>
+                            prev.includes(fac) ? prev.filter((x) => x !== fac) : [...prev, fac],
+                          )
+                        }
+                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                          checked
+                            ? 'border-primary bg-primary/15 text-foreground'
+                            : 'border-border bg-muted/40 text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {checked ? '✓ ' : '+ '}
+                        {fac}
+                      </button>
+                    );
+                  },
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-end border-t border-border pt-4">
+              <LiquidButton
+                size="default"
+                onClick={() => {
+                  if (!actions.registerHostel) return;
+                  const res = actions.registerHostel({
+                    hostelName: hostelNameInput,
+                    city: hostelCity,
+                    address: hostelAddress,
+                    category: hostelCategory,
+                    floorsCount,
+                    roomsPerFloor,
+                    monthlyRentPkr,
+                    depositPkr,
+                    monthlyMessPkr,
+                    dailyMessPkr,
+                    curfewTime,
+                    facilities,
+                    adminName,
+                    adminEmail,
+                    adminPhone,
+                    payoutAccount,
+                  });
+                  onNotify(res);
+                  if (res.ok) {
+                    if (res.hostelId) onHostelRegistered?.(res.hostelId);
+                    setHostelNameInput('');
+                    setHostelAddress('');
+                    setAdminName('');
+                    setAdminEmail('');
+                    setPayoutAccount('');
+                    setTab('overview');
+                  }
+                }}
+                className="text-foreground"
+              >
+                <PlusCircle className="h-4 w-4" /> Register Hostel &amp; Admin
+              </LiquidButton>
+            </div>
+          </div>
+        </div>
+      )}
+
       {tab === 'mess' && (
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
-            <h3 className="text-base font-bold tracking-tight text-foreground">One-Use Mess QR Redemption</h3>
+            <h3 className="text-base font-bold tracking-tight text-foreground">
+              Collect Mess Payment (Safepay Checkout)
+            </h3>
             <p className="text-xs text-muted-foreground">
-              Enter or click a token code to simulate mess staff scan. Atomic transaction ensures a token can only be
-              redeemed once.
+              Launch Safepay Checkout on behalf of a resident to pay for a daily meal or monthly mess plan, or manage
+              existing generated payments on the right.
             </p>
-            <div className="flex gap-2">
-              <input
-                value={qrInput}
-                onChange={(e) => setQrInput(e.target.value)}
-                placeholder="e.g. MSK-QR-8841-D"
-                className="flex-1 rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
-              />
-              <Button
-                variant="cool"
-                size="sm"
-                onClick={() => onNotify(actions.redeemMealToken(hostel.id, qrInput))}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <select
+                value={messStudentUid || students[0]?.uid || ''}
+                onChange={(e) => setMessStudentUid(e.target.value)}
+                className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
               >
-                Scan &amp; Redeem
-              </Button>
+                {students.length === 0 ? (
+                  <option value="">No registered residents</option>
+                ) : (
+                  students.map((s) => (
+                    <option key={s.uid} value={s.uid}>
+                      {s.displayName}
+                    </option>
+                  ))
+                )}
+              </select>
+              <select
+                value={messSlot}
+                onChange={(e) => setMessSlot(e.target.value as MealOrder['slot'])}
+                className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+              >
+                <option value="breakfast">Breakfast ({formatPkrFromMinor(hostel.dailyMessRateMinor)})</option>
+                <option value="lunch">Lunch ({formatPkrFromMinor(hostel.dailyMessRateMinor)})</option>
+                <option value="dinner">Dinner ({formatPkrFromMinor(hostel.dailyMessRateMinor)})</option>
+              </select>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <LiquidButton
+                size="sm"
+                onClick={() => {
+                  const targetUid = messStudentUid || students[0]?.uid;
+                  const student = students.find((s) => s.uid === targetUid);
+                  if (!student) {
+                    onNotify({ ok: false, message: 'Select a student before initiating mess payment.' });
+                    return;
+                  }
+                  onOpenSafepay?.({
+                    mode: 'demo',
+                    kind: 'mess_order',
+                    messSlot,
+                    hostelId: hostel.id,
+                    hostelName: hostel.name,
+                    invoiceId: `mess_${messSlot}_${student.uid}_${new Date().toISOString().slice(0, 10)}`,
+                    period: `Daily Mess · ${messSlot.charAt(0).toUpperCase() + messSlot.slice(1)}`,
+                    studentUid: student.uid,
+                    studentName: student.displayName,
+                    remainingMinor: hostel.dailyMessRateMinor,
+                  });
+                }}
+                className="text-foreground"
+              >
+                <CreditCard className="h-3.5 w-3.5" /> Pay Meal via Safepay
+              </LiquidButton>
             </div>
           </div>
 
           <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
             <h3 className="text-base font-bold tracking-tight text-foreground">
-              Issued Meal Tokens ({mealOrders.length})
+              Generated Mess Payments ({mealOrders.length})
             </h3>
-            {mealOrders.map((m: MealOrder) => (
-              <div
-                key={m.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/35 p-3"
-              >
-                <div className="flex items-center gap-3">
-                  <QrCodeBadge value={m.tokenCode} size={56} />
-                  <div className="text-xs">
-                    <div className="font-mono font-semibold text-foreground">{m.tokenCode}</div>
-                    <div className="text-muted-foreground">
-                      {studentName(m.studentUid)} · {m.slot} ({m.entitlementSource})
+            {mealOrders.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No mess payments generated for this hostel yet.</p>
+            ) : (
+              mealOrders.map((m: MealOrder) => (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/35 p-3"
+                >
+                  <div className="min-w-0 text-xs">
+                    <div className="font-semibold capitalize text-foreground">
+                      {studentName(m.studentUid)} · {m.slot} ({m.localDate})
+                    </div>
+                    <div className="truncate font-mono text-[11px] text-muted-foreground">
+                      Ref: {m.paymentReference || m.tokenCode}
                     </div>
                     <div className="text-muted-foreground">
-                      {m.state === 'redeemed' ? `Redeemed ${m.redeemedAt}` : 'Ready for scan'}
+                      {m.entitlementSource === 'subscription'
+                        ? 'Monthly plan'
+                        : formatPkrFromMinor(m.amountMinor)}{' '}
+                      · <span className="font-medium uppercase text-emerald-700 dark:text-emerald-400">{m.state}</span>
                     </div>
                   </div>
+                  {actions.deleteMealOrder && (
+                    <LiquidButton
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => onNotify(actions.deleteMealOrder!(hostel.id, m.id))}
+                      className="shrink-0"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                    </LiquidButton>
+                  )}
                 </div>
-                <Button
-                  variant={m.state === 'redeemed' ? 'outline' : 'cool'}
-                  size="sm"
-                  onClick={() => {
-                    setQrInput(m.tokenCode);
-                    onNotify(actions.redeemMealToken(hostel.id, m.tokenCode));
-                  }}
-                >
-                  {m.state === 'redeemed' ? 'Test Replay' : 'Redeem'}
-                </Button>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       )}
@@ -828,29 +1271,30 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                 </div>
                 <p className="text-foreground/90">{r.details}</p>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <Button
+                  <LiquidButton
                     variant="outline"
                     size="sm"
                     onClick={() => onNotify(actions.transitionRequest(r.id, 'in_review', 'Reviewed by owner'))}
+                    className="text-foreground"
                   >
                     Mark In Review
-                  </Button>
-                  <Button
-                    variant="cool"
+                  </LiquidButton>
+                  <LiquidButton
                     size="sm"
                     onClick={() =>
                       onNotify(actions.transitionRequest(r.id, 'resolved', 'Issue addressed and verified'))
                     }
+                    className="text-foreground"
                   >
                     Resolve
-                  </Button>
-                  <Button
+                  </LiquidButton>
+                  <LiquidButton
                     variant="destructive"
                     size="sm"
                     onClick={() => onNotify(actions.transitionRequest(r.id, 'rejected', 'Does not meet hostel policy'))}
                   >
                     Reject
-                  </Button>
+                  </LiquidButton>
                 </div>
               </div>
             ))}
@@ -871,18 +1315,18 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
               placeholder="Message for hostel residents..."
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
-            <Button
-              variant="cool"
+            <LiquidButton
+              size="default"
               onClick={() => {
                 if (!announcementTitle.trim()) return;
                 onNotify(actions.publishAnnouncement(hostel.id, announcementTitle, announcementBody));
                 setAnnouncementTitle('');
                 setAnnouncementBody('');
               }}
-              className="w-full"
+              className="w-full text-foreground"
             >
               Publish to Inbox
-            </Button>
+            </LiquidButton>
           </div>
         </div>
       )}
@@ -942,13 +1386,13 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                       Salary: {formatPkrFromMinor(st.salaryMinor)} · Last Paid: {st.lastPaidPeriod ?? 'None'}
                     </div>
                   </div>
-                  <Button
-                    variant="default"
+                  <LiquidButton
                     size="sm"
                     onClick={() => onNotify(actions.payStaffSalary(hostel.id, st.id, '2026-12'))}
+                    className="text-foreground"
                   >
                     Pay Dec 2026
-                  </Button>
+                  </LiquidButton>
                 </div>
               ))}
 
@@ -970,8 +1414,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                     type="number"
                     className="w-24 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
                   />
-                  <Button
-                    variant="cool"
+                  <LiquidButton
                     size="sm"
                     onClick={() => {
                       const val = Number(expensePkr);
@@ -980,9 +1423,10 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                       setExpenseDesc('');
                       setExpensePkr('');
                     }}
+                    className="text-foreground"
                   >
                     Post
-                  </Button>
+                  </LiquidButton>
                 </div>
               </div>
             </div>

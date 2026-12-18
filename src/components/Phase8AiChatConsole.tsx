@@ -144,7 +144,7 @@ export const Phase8AiChatConsole: React.FC<Phase8AiChatConsoleProps> = ({
                       </h3>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Receives only sanitized period totals &amp; expense category buckets—never CNICs, phone numbers,
+                      Receives only sanitized period totals &amp; expense category buckets, never CNICs, phone numbers,
                       private chats, student names, or raw receipts. Verified against canonical ledger numbers.
                     </p>
                   </div>
@@ -385,7 +385,7 @@ export const Phase8AiChatConsole: React.FC<Phase8AiChatConsoleProps> = ({
                     Platform AI Adapter Telemetry &amp; Kill Switch
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Redacted request/latency/cost counts only — zero raw prompts, student PII, or owner ledger records.
+                    Redacted request/latency/cost counts only. Zero raw prompts, student PII, or owner ledger records.
                   </p>
                 </div>
               </div>
@@ -485,7 +485,7 @@ export const Phase8AiChatConsole: React.FC<Phase8AiChatConsoleProps> = ({
         <div className="text-muted-foreground">
           <strong className="text-foreground">Privacy-Preserving Hostel Chat:</strong> Conversations stay strictly within{' '}
           <span className="font-semibold text-foreground">{fb.activeHostel?.name}</span> using opt-in directory display
-          names only. Owners/managers cannot browse private student threads—moderation access is strictly limited to
+          names only. Owners/managers cannot browse private student threads; moderation access is strictly limited to
           explicitly reported messages. Transport is TLS + Firestore encrypted at rest (not end-to-end encrypted).
         </div>
       </div>
@@ -804,7 +804,7 @@ export const Phase8AiChatConsole: React.FC<Phase8AiChatConsoleProps> = ({
             Reported Content Moderation Queue ({aiChat.chatReports.length})
           </h3>
           <p className="text-xs text-muted-foreground">
-            Only reported message snapshots appear here—unreported private messages cannot be browsed. All moderator
+            Only reported message snapshots appear here; unreported private messages cannot be browsed. All moderator
             decisions append an immutable audit log entry.
           </p>
           {aiChat.chatReports.length === 0 ? (

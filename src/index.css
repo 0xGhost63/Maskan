@@ -3,6 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   --background: hsl(223.8136 -172.5242% 100%);
   --foreground: hsl(223.8136 0% 3.9388%);
   --card: hsl(223.8136 -172.5242% 100%);
@@ -43,6 +44,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: hsl(223.8136 0% 3.9388%);
   --foreground: hsl(223.8136 0.0004% 98.0256%);
   --card: hsl(223.8136 0% 9.0527%);
@@ -134,6 +136,12 @@
     cursor: pointer;
   }
 
+  input,
+  select,
+  textarea {
+    color: var(--foreground);
+  }
+
   code,
   pre,
   .font-mono {
@@ -183,45 +191,6 @@
   ::view-transition-new(root) {
     animation: none;
   }
-}
-
-/* Ensure dark-mode legibility across existing feature panels */
-.dark .bg-white {
-  background-color: var(--card) !important;
-}
-.dark .bg-slate-50,
-.dark .bg-slate-50\/80,
-.dark .bg-slate-50\/70,
-.dark .bg-slate-50\/60,
-.dark .bg-slate-50\/50,
-.dark .bg-slate-100,
-.dark .bg-slate-100\/70 {
-  background-color: var(--muted) !important;
-}
-.dark .bg-slate-200 {
-  background-color: var(--secondary) !important;
-}
-.dark .border-slate-200,
-.dark .border-slate-300,
-.dark .border-slate-100 {
-  border-color: var(--border) !important;
-}
-.dark .text-slate-900,
-.dark .text-slate-800 {
-  color: var(--foreground) !important;
-}
-.dark .text-slate-700,
-.dark .text-slate-600,
-.dark .text-slate-500,
-.dark .text-slate-400 {
-  color: var(--muted-foreground) !important;
-}
-.dark input,
-.dark select,
-.dark textarea {
-  background-color: var(--background);
-  color: var(--foreground);
-  border-color: var(--input);
 }
 
 .scrollbar-thin {

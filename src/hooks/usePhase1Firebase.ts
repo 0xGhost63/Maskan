@@ -426,7 +426,26 @@ export function usePhase1Firebase() {
   }, [authReady, user, selectedHostelId, loadHostelData]);
 
   const provisionHostel = useCallback(
-    async (name: string, city: string) => {
+    async (
+      name: string,
+      city: string,
+      extra?: {
+        address?: string;
+        category?: 'boys' | 'girls' | 'coed';
+        floorsCount?: number;
+        totalRoomsCapacity?: number;
+        monthlyRentRateMinor?: number;
+        securityDepositMinor?: number;
+        monthlyMessRateMinor?: number;
+        dailyMessRateMinor?: number;
+        curfewTime?: string;
+        facilities?: string[];
+        adminName?: string;
+        adminEmail?: string;
+        adminPhone?: string;
+        payoutAccount?: string;
+      },
+    ) => {
       if (!user) return { ok: false, message: 'Sign in with Google first.' };
       const cleanName = name.trim().slice(0, 120);
       const cleanCity = city.trim().slice(0, 80);
@@ -435,19 +454,35 @@ export function usePhase1Firebase() {
       }
       const hid = `hst_${Date.now().toString(36)}`;
       const auditId = `aud_${Date.now().toString(36)}`;
+      const hostelDoc: Record<string, unknown> = {
+        name: cleanName,
+        city: cleanCity,
+        ownerUid: user.uid,
+        status: 'active',
+        timezone: 'Asia/Karachi',
+        currency: 'PKR',
+        configVersion: 1,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (extra?.address?.trim()) hostelDoc.address = extra.address.trim().slice(0, 240);
+      if (extra?.category) hostelDoc.category = extra.category;
+      if (extra?.floorsCount && extra.floorsCount >= 1) hostelDoc.floorsCount = Math.min(20, Math.round(extra.floorsCount));
+      if (extra?.totalRoomsCapacity && extra.totalRoomsCapacity >= 1) hostelDoc.totalRoomsCapacity = Math.min(500, Math.round(extra.totalRoomsCapacity));
+      if (typeof extra?.monthlyRentRateMinor === 'number' && extra.monthlyRentRateMinor >= 0) hostelDoc.monthlyRentRateMinor = Math.round(extra.monthlyRentRateMinor);
+      if (typeof extra?.securityDepositMinor === 'number' && extra.securityDepositMinor >= 0) hostelDoc.securityDepositMinor = Math.round(extra.securityDepositMinor);
+      if (typeof extra?.monthlyMessRateMinor === 'number' && extra.monthlyMessRateMinor >= 0) hostelDoc.monthlyMessRateMinor = Math.round(extra.monthlyMessRateMinor);
+      if (typeof extra?.dailyMessRateMinor === 'number' && extra.dailyMessRateMinor >= 0) hostelDoc.dailyMessRateMinor = Math.round(extra.dailyMessRateMinor);
+      if (extra?.curfewTime?.trim()) hostelDoc.curfewTime = extra.curfewTime.trim().slice(0, 20);
+      if (extra?.facilities?.length) hostelDoc.facilities = extra.facilities;
+      if (extra?.adminName?.trim()) hostelDoc.adminName = extra.adminName.trim().slice(0, 100);
+      if (extra?.adminEmail?.trim()) hostelDoc.adminEmail = extra.adminEmail.trim().slice(0, 160);
+      if (extra?.adminPhone?.trim()) hostelDoc.adminPhone = extra.adminPhone.trim().slice(0, 30);
+      if (extra?.payoutAccount?.trim()) hostelDoc.payoutAccount = extra.payoutAccount.trim().slice(0, 120);
+
       try {
         const batch = writeBatch(db);
-        batch.set(doc(db, 'hostels', hid), {
-          name: cleanName,
-          city: cleanCity,
-          ownerUid: user.uid,
-          status: 'active',
-          timezone: 'Asia/Karachi',
-          currency: 'PKR',
-          configVersion: 1,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
+        batch.set(doc(db, 'hostels', hid), hostelDoc);
         batch.set(doc(db, 'hostels', hid, 'members', user.uid), {
           uid: user.uid,
           hostelId: hid,
@@ -559,12 +594,18 @@ export function usePhase1Firebase() {
       hid: string,
       payload: {
         displayName: string;
+        email?: string;
         phone: string;
         cnic: string;
+        institute?: string;
+        rollNumber?: string;
         guardianName: string;
+        guardianRelation?: string;
         guardianPhone: string;
         guardianOccupation?: string;
         address: string;
+        preferredRoomType?: string;
+        moveInDate?: string;
         bloodGroup?: string;
         accessibilityNote?: string;
         directoryOptIn?: boolean;
@@ -611,7 +652,7 @@ export function usePhase1Firebase() {
           grantedAt: serverTimestamp(),
         });
 
-        batch.set(doc(db, 'hostels', hid, 'registrations', user.uid), {
+        const regDoc: Record<string, unknown> = {
           uid: user.uid,
           hostelId: hid,
           displayName: cleanName,
@@ -625,7 +666,15 @@ export function usePhase1Firebase() {
           state: 'pending',
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        });
+        };
+        if (payload.email?.trim()) regDoc.email = payload.email.trim().slice(0, 160);
+        if (payload.institute?.trim()) regDoc.institute = payload.institute.trim().slice(0, 120);
+        if (payload.rollNumber?.trim()) regDoc.rollNumber = payload.rollNumber.trim().slice(0, 40);
+        if (payload.guardianRelation?.trim()) regDoc.guardianRelation = payload.guardianRelation.trim().slice(0, 40);
+        if (payload.preferredRoomType?.trim()) regDoc.preferredRoomType = payload.preferredRoomType.trim().slice(0, 60);
+        if (payload.moveInDate?.trim()) regDoc.moveInDate = payload.moveInDate.trim().slice(0, 20);
+
+        batch.set(doc(db, 'hostels', hid, 'registrations', user.uid), regDoc);
 
         const identityPayload: Record<string, unknown> = {
           uid: user.uid,

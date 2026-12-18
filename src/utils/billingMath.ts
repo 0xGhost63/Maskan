@@ -1,5 +1,10 @@
 export type BillingInvoiceState = 'open' | 'partial' | 'paid' | 'void';
-export type BillingPaymentMethod = 'bank_transfer' | 'cash' | 'easypaisa_manual' | 'jazzcash_manual';
+export type BillingPaymentMethod =
+  | 'bank_transfer'
+  | 'cash'
+  | 'easypaisa_manual'
+  | 'jazzcash_manual'
+  | 'safepay_sandbox';
 export type BillingPaymentState = 'submitted' | 'under_review' | 'verified' | 'rejected' | 'reversed';
 export type BillingLedgerSourceType = 'invoice' | 'fine' | 'waiver' | 'payment' | 'deposit' | 'reversal';
 

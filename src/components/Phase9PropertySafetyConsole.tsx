@@ -598,7 +598,7 @@ export const Phase9PropertySafetyConsole: React.FC<Phase9PropertySafetyConsolePr
               {activeWindow && (
                 <div className="space-y-2 border-t border-border pt-4">
                   <div className="text-xs font-semibold text-foreground">
-                    Evaluate Window ({activeWindow.title}) — Approved Leave Suppressed
+                    Evaluate Window ({activeWindow.title}): Approved Leave Suppressed
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <input

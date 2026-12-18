@@ -165,7 +165,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
 
   if (!fb.authReady) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+      <div className="rounded-xl border border-border bg-card/90 p-8 text-center text-sm text-muted-foreground">
         Loading Firebase session...
       </div>
     );
@@ -173,12 +173,12 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
 
   if (!fb.user) {
     return (
-      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-8 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
+      <div className="mx-auto max-w-2xl rounded-xl border border-border bg-card/90 p-8 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 border border-emerald-200">
           <BedDouble className="h-6 w-6" />
         </div>
-        <h2 className="mt-4 text-xl font-bold text-slate-900">Rooms, Beds &amp; Occupancy</h2>
-        <p className="mt-2 text-sm text-slate-600">
+        <h2 className="mt-4 text-xl font-bold text-foreground">Rooms, Beds &amp; Occupancy</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
           Sign in with Google to configure buildings and rooms with the Quick Room Wizard, assign beds atomically to
           verified students, or inspect your assigned room and roommates.
         </p>
@@ -201,9 +201,9 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
 
   if (!fb.activeHostel) {
     return (
-      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-8 text-center">
-        <h2 className="text-lg font-bold text-slate-900">No Active Hostel Selected</h2>
-        <p className="mt-2 text-sm text-slate-600">
+      <div className="mx-auto max-w-2xl rounded-xl border border-border bg-card/90 p-8 text-center">
+        <h2 className="text-lg font-bold text-foreground">No Active Hostel Selected</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
           Provision a hostel or redeem an invitation in Hostel Setup first to manage or view rooms and beds.
         </p>
         <button
@@ -218,12 +218,12 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
 
   if (!housing.canReadHousing) {
     return (
-      <div className="mx-auto max-w-2xl rounded-xl border border-amber-200 bg-white p-8 text-center space-y-3">
-        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700 border border-amber-200">
+      <div className="mx-auto max-w-2xl rounded-xl border border-amber-200 bg-card/90 p-8 text-center space-y-3">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/10 text-amber-700 border border-amber-200">
           <ShieldAlert className="h-5 w-5" />
         </div>
-        <h2 className="text-lg font-bold text-slate-900">Active Verified Membership Required</h2>
-        <p className="text-sm text-slate-600">
+        <h2 className="text-lg font-bold text-foreground">Active Verified Membership Required</h2>
+        <p className="text-sm text-muted-foreground">
           Your membership status in <strong>{fb.activeHostel.name}</strong> is currently{' '}
           <span className="font-mono font-semibold">{fb.ownMemberStatus || 'pending'}</span>. Complete resident onboarding
           and wait for owner/manager verification before accessing room assignments and roommates.
@@ -252,22 +252,22 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
   return (
     <div className="space-y-5">
       {/* Top Bar Contract: Breadcrumb on Left, <= 2 Single-Line Primary Actions on Right */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card/90 px-5 py-3.5">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <span>Maskan</span>
             <span>/</span>
-            <span className="text-slate-800 font-semibold">{fb.activeHostel.name}</span>
+            <span className="text-foreground font-semibold">{fb.activeHostel.name}</span>
             <span>/</span>
             <span className="text-emerald-700 font-semibold">Rooms &amp; Beds</span>
           </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+          <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span>Direct verified-student placement &middot; PKR integer paisa rates</span>
             {fb.hostelRefs.length > 1 && (
               <select
                 value={fb.selectedHostelId}
                 onChange={(e) => fb.setSelectedHostelId(e.target.value)}
-                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-800"
+                className="rounded border border-border bg-card/90 px-2 py-0.5 text-xs font-medium text-foreground"
               >
                 {fb.hostelRefs.map((ref) => (
                   <option key={ref.hostelId} value={ref.hostelId}>
@@ -285,7 +285,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
               <button
                 disabled={submitting || housing.loadingHousing}
                 onClick={() => void runAction(() => housing.reconcileOccupancy())}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card/90 px-3 py-2 text-xs font-semibold text-foreground/90 hover:bg-muted/45 whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${housing.loadingHousing ? 'animate-spin' : ''}`} />
                 Reconcile Counts
@@ -307,15 +307,15 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
 
       {/* Student Assigned Room & Default Roommates Card (shown for non-reviewers, or if reviewer also has a bed) */}
       {(!fb.canReviewActiveHostel || myLock) && (
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <section className="rounded-xl border border-border bg-card/90 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
             <div className="flex items-center gap-2">
               <DoorOpen className="h-4 w-4 text-emerald-700" />
-              <h2 className="text-sm font-bold text-slate-900">My Room &amp; Roommates</h2>
+              <h2 className="text-sm font-bold text-foreground">My Room &amp; Roommates</h2>
             </div>
             <span
               className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold ${
-                myLock ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'
+                myLock ? 'bg-emerald-500/10 text-emerald-700 border border-emerald-200' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-200'
               }`}
             >
               {myLock ? 'Assigned' : 'Awaiting Bed Placement'}
@@ -323,57 +323,57 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
           </div>
 
           {!myLock ? (
-            <div className="py-6 text-center text-sm text-slate-600">
+            <div className="py-6 text-center text-sm text-muted-foreground">
               Your verification is active, and you are queued for room placement. Once an owner or manager assigns you a
               bed, your room number, monthly PKR rate, and roommates will appear here automatically.
             </div>
           ) : (
             <div className="mt-4 grid gap-6 lg:grid-cols-2">
               <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <div className="text-slate-500">Building</div>
-                  <div className="mt-1 font-semibold text-slate-900">
+                <div className="rounded-lg border border-border p-3">
+                  <div className="text-muted-foreground">Building</div>
+                  <div className="mt-1 font-semibold text-foreground">
                     {buildingMap.get(myLock.buildingId) || 'Hostel Building'}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <div className="text-slate-500">Room &amp; Floor</div>
-                  <div className="mt-1 font-mono font-semibold text-slate-900 tabular-nums">
+                <div className="rounded-lg border border-border p-3">
+                  <div className="text-muted-foreground">Room &amp; Floor</div>
+                  <div className="mt-1 font-mono font-semibold text-foreground tabular-nums">
                     Rm {myLock.roomNumber} &middot; F{myRoom?.floor ?? '-'}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <div className="text-slate-500">Assigned Bed</div>
+                <div className="rounded-lg border border-border p-3">
+                  <div className="text-muted-foreground">Assigned Bed</div>
                   <div className="mt-1 font-mono font-semibold text-emerald-700 tabular-nums">
                     {myLock.bedLabel}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3 col-span-2 sm:col-span-3 flex items-center justify-between">
-                  <span className="text-slate-500">Monthly Bed Rate</span>
-                  <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                <div className="rounded-lg border border-border p-3 col-span-2 sm:col-span-3 flex items-center justify-between">
+                  <span className="text-muted-foreground">Monthly Bed Rate</span>
+                  <span className="font-mono text-sm font-bold text-foreground tabular-nums">
                     {formatPkrFromMinor(myLock.rateMinor)}
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-200 p-4">
+              <div className="rounded-lg border border-border p-4">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
                     <Users className="h-3.5 w-3.5 text-emerald-700" />
                     Room {myLock.roomNumber} Residents ({myRoommates.length})
                   </div>
-                  <span className="text-[11px] text-slate-500">Non-PII display names only</span>
+                  <span className="text-[11px] text-muted-foreground">Non-PII display names only</span>
                 </div>
-                <div className="mt-3 divide-y divide-slate-100">
+                <div className="mt-3 divide-y divide-border">
                   {myRoommates.map((mate) => {
                     const isMe = mate.occupantUid === fb.user?.uid;
                     return (
                       <div key={mate.id} className="flex items-center justify-between py-2 text-xs">
-                        <span className="font-medium text-slate-900">
+                        <span className="font-medium text-foreground">
                           {mate.occupantDisplayName || 'Resident'}{' '}
                           {isMe && <span className="text-emerald-700 font-semibold">(You)</span>}
                         </span>
-                        <span className="font-mono text-slate-600 tabular-nums">{mate.label}</span>
+                        <span className="font-mono text-muted-foreground tabular-nums">{mate.label}</span>
                       </div>
                     );
                   })}
@@ -383,11 +383,11 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
           )}
 
           {housing.assignments.filter((a) => a.studentUid === fb.user?.uid).length > 0 && (
-            <div className="mt-4 border-t border-slate-100 pt-3">
-              <div className="text-xs font-semibold text-slate-700 mb-2">My Assignment History</div>
+            <div className="mt-4 border-t border-border pt-3">
+              <div className="text-xs font-semibold text-foreground/90 mb-2">My Assignment History</div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                  <thead className="border-b border-border text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
                       <th className="py-2 pr-3">Room / Bed</th>
                       <th className="py-2 pr-3">Status</th>
@@ -395,27 +395,27 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                       <th className="py-2 text-right">Monthly Rate</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border">
                     {housing.assignments
                       .filter((a) => a.studentUid === fb.user?.uid)
                       .map((a) => (
                         <tr key={a.id} className="h-9">
-                          <td className="pr-3 font-mono text-slate-800 tabular-nums">
+                          <td className="pr-3 font-mono text-foreground tabular-nums">
                             Rm {a.roomNumber} &middot; {a.bedLabel}
                           </td>
                           <td className="pr-3">
                             <span
                               className={`inline-flex rounded px-1.5 py-0.5 text-[11px] font-semibold ${
                                 a.status === 'active'
-                                  ? 'bg-emerald-50 text-emerald-700'
-                                  : 'bg-slate-100 text-slate-600'
+                                  ? 'bg-emerald-500/10 text-emerald-700'
+                                  : 'bg-secondary text-muted-foreground'
                               }`}
                             >
                               {a.status}
                             </span>
                           </td>
-                          <td className="pr-3 text-slate-500 tabular-nums">{formatKarachiTimestamp(a.startAt)}</td>
-                          <td className="text-right font-mono text-slate-900 tabular-nums">
+                          <td className="pr-3 text-muted-foreground tabular-nums">{formatKarachiTimestamp(a.startAt)}</td>
+                          <td className="text-right font-mono text-foreground tabular-nums">
                             {formatPkrFromMinor(a.rateSnapshotMinor)}
                           </td>
                         </tr>
@@ -435,53 +435,53 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
           {housing.loadingHousing && housing.beds.length === 0 ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-20 animate-pulse rounded-xl border border-slate-200 bg-white p-4">
-                  <div className="h-3 w-20 rounded bg-slate-200" />
-                  <div className="mt-3 h-6 w-12 rounded bg-slate-200" />
+                <div key={i} className="h-20 animate-pulse rounded-xl border border-border bg-card/90 p-4">
+                  <div className="h-3 w-20 rounded bg-secondary" />
+                  <div className="mt-3 h-6 w-12 rounded bg-secondary" />
                 </div>
               ))}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <div className="text-xs font-medium text-slate-500">Rooms</div>
-                <div className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              <div className="rounded-xl border border-border bg-card/90 p-4">
+                <div className="text-xs font-medium text-muted-foreground">Rooms</div>
+                <div className="mt-1 font-mono text-2xl font-bold text-foreground tabular-nums">
                   {canonicalTotals.totalRooms}
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <div className="text-xs font-medium text-slate-500">Total Beds</div>
-                <div className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              <div className="rounded-xl border border-border bg-card/90 p-4">
+                <div className="text-xs font-medium text-muted-foreground">Total Beds</div>
+                <div className="mt-1 font-mono text-2xl font-bold text-foreground tabular-nums">
                   {canonicalTotals.totalBeds}
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <div className="text-xs font-medium text-slate-500">Available</div>
+              <div className="rounded-xl border border-border bg-card/90 p-4">
+                <div className="text-xs font-medium text-muted-foreground">Available</div>
                 <div className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
                   {canonicalTotals.availableBeds}
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <div className="text-xs font-medium text-slate-500">Occupied</div>
-                <div className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              <div className="rounded-xl border border-border bg-card/90 p-4">
+                <div className="text-xs font-medium text-muted-foreground">Occupied</div>
+                <div className="mt-1 font-mono text-2xl font-bold text-foreground tabular-nums">
                   {canonicalTotals.occupiedBeds}
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <div className="text-xs font-medium text-slate-500">Unavailable</div>
+              <div className="rounded-xl border border-border bg-card/90 p-4">
+                <div className="text-xs font-medium text-muted-foreground">Unavailable</div>
                 <div className="mt-1 font-mono text-2xl font-bold text-amber-600 tabular-nums">
                   {canonicalTotals.unavailableBeds}
                 </div>
               </div>
               <div
-                className={`rounded-xl border bg-white p-4 ${
-                  overflowShortage > 0 ? 'border-rose-300' : 'border-slate-200'
+                className={`rounded-xl border bg-card/90 p-4 ${
+                  overflowShortage > 0 ? 'border-rose-300' : 'border-border'
                 }`}
               >
-                <div className="text-xs font-medium text-slate-500">Verified Queue</div>
+                <div className="text-xs font-medium text-muted-foreground">Verified Queue</div>
                 <div
                   className={`mt-1 font-mono text-2xl font-bold tabular-nums ${
-                    overflowShortage > 0 ? 'text-rose-600' : 'text-slate-900'
+                    overflowShortage > 0 ? 'text-rose-600' : 'text-foreground'
                   }`}
                 >
                   {unassignedVerifiedStudents.length}
@@ -492,7 +492,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
 
           {/* Overflow / Summary Drift Alerts */}
           {(overflowShortage > 0 || summaryMismatch) && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-500/10 px-4 py-3 text-xs text-amber-950">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" />
                 <span>
@@ -525,18 +525,18 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
 
           {/* Building & Quick Room Wizard Panel */}
           {(showWizard || housing.rooms.length === 0) && (
-            <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <section className="rounded-xl border border-border bg-card/90 p-5 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
                 <div className="flex items-center gap-2">
                   <Layers className="h-4 w-4 text-emerald-700" />
-                  <h2 className="text-sm font-bold text-slate-900">
+                  <h2 className="text-sm font-bold text-foreground">
                     Quick Room &amp; Bed Generator Wizard
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowBuildingForm((prev) => !prev)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-semibold text-foreground/90 hover:bg-muted/45"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {showBuildingForm ? 'Hide Building Form' : 'Add Building'}
@@ -544,16 +544,16 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
               </div>
 
               {(showBuildingForm || housing.buildings.length === 0) && (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                  <div className="text-xs font-semibold text-slate-800 mb-2">
-                    Step 1 — Create Hostel Building / Wing
+                <div className="rounded-lg border border-border bg-muted/45 p-4">
+                  <div className="text-xs font-semibold text-foreground mb-2">
+                    Step 1: Create Hostel Building / Wing
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <input
                       value={buildingName}
                       onChange={(e) => setBuildingName(e.target.value)}
                       placeholder="Building name (e.g. Iqbal Block)"
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                      className="rounded-lg border border-border bg-card/90 px-3 py-2 text-xs text-foreground"
                     />
                     <input
                       type="number"
@@ -562,7 +562,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                       value={buildingFloors}
                       onChange={(e) => setBuildingFloors(e.target.value)}
                       placeholder="Floors (e.g. 3)"
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 tabular-nums"
+                      className="rounded-lg border border-border bg-card/90 px-3 py-2 text-xs font-mono text-foreground tabular-nums"
                     />
                     <button
                       disabled={submitting}
@@ -575,7 +575,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                           },
                         )
                       }
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                     >
                       <Building2 className="h-3.5 w-3.5" /> Save Building
                     </button>
@@ -587,11 +587,11 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                 <div className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">Building</label>
+                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">Building</label>
                       <select
                         value={selectedWizardBuildingId}
                         onChange={(e) => setWizBuildingId(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                        className="w-full rounded-lg border border-border bg-card/90 px-3 py-2 text-xs text-foreground"
                       >
                         {housing.buildings.map((b) => (
                           <option key={b.id} value={b.id}>
@@ -601,53 +601,53 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">Room Number</label>
+                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">Room Number</label>
                       <input
                         value={wizRoomNumber}
                         onChange={(e) => setWizRoomNumber(e.target.value)}
                         placeholder="e.g. 101"
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900"
+                        className="w-full rounded-lg border border-border bg-card/90 px-3 py-2 text-xs font-mono text-foreground"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">Floor</label>
+                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">Floor</label>
                       <input
                         type="number"
                         min={0}
                         max={50}
                         value={wizFloor}
                         onChange={(e) => setWizFloor(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 tabular-nums"
+                        className="w-full rounded-lg border border-border bg-card/90 px-3 py-2 text-xs font-mono text-foreground tabular-nums"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">Monthly Rate (PKR)</label>
+                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">Monthly Rate (PKR)</label>
                       <input
                         type="number"
                         min={0}
                         step={500}
                         value={wizRatePkr}
                         onChange={(e) => setWizRatePkr(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 tabular-nums"
+                        className="w-full rounded-lg border border-border bg-card/90 px-3 py-2 text-xs font-mono text-foreground tabular-nums"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">Beds to Generate</label>
+                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">Beds to Generate</label>
                       <input
                         type="number"
                         min={1}
                         max={16}
                         value={wizBedCount}
                         onChange={(e) => setWizBedCount(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 tabular-nums"
+                        className="w-full rounded-lg border border-border bg-card/90 px-3 py-2 text-xs font-mono text-foreground tabular-nums"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">Initial Bed Status</label>
+                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">Initial Bed Status</label>
                       <select
                         value={wizInitialStatus}
                         onChange={(e) => setWizInitialStatus(e.target.value as 'available' | 'unavailable')}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                        className="w-full rounded-lg border border-border bg-card/90 px-3 py-2 text-xs text-foreground"
                       >
                         <option value="available">Available</option>
                         <option value="unavailable">Unavailable (Maintenance)</option>
@@ -655,20 +655,20 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/45 px-4 py-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 text-xs">
-                        <span className="font-semibold text-slate-700">Bed Prefix (optional):</span>
+                        <span className="font-semibold text-foreground/90">Bed Prefix (optional):</span>
                         <input
                           value={wizBedPrefix}
                           onChange={(e) => setWizBedPrefix(e.target.value)}
                           placeholder={wizRoomNumber.trim() || '101'}
-                          className="w-28 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-mono text-slate-900"
+                          className="w-28 rounded border border-border bg-card/90 px-2 py-1 text-xs font-mono text-foreground"
                         />
                       </div>
-                      <div className="text-[11px] text-slate-600">
+                      <div className="text-[11px] text-muted-foreground">
                         Preview:{' '}
-                        <span className="font-mono text-slate-900">{previewBedLabels.join(', ')}</span>
+                        <span className="font-mono text-foreground">{previewBedLabels.join(', ')}</span>
                       </div>
                     </div>
                     <button
@@ -703,22 +703,22 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
           )}
 
           {/* Direct Verified Student Placement Bar */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5">
+          <section className="rounded-xl border border-border bg-card/90 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Direct Bed Assignment (Verified Students Only)</h2>
-                <p className="text-xs text-slate-500">
+                <h2 className="text-sm font-bold text-foreground">Direct Bed Assignment (Verified Students Only)</h2>
+                <p className="text-xs text-muted-foreground">
                   Atomic Firestore transaction enforces a single active bed per student and prevents last-bed race
                   double-booking.
                 </p>
               </div>
-              <span className="font-mono text-xs text-slate-600 tabular-nums">
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">
                 {unassignedVerifiedStudents.length} verified waiting &middot; {availableBeds.length} open bed(s)
               </span>
             </div>
 
             {unassignedVerifiedStudents.length === 0 ? (
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+              <div className="rounded-lg border border-border bg-muted/45 px-4 py-3 text-xs text-muted-foreground">
                 All currently verified students already hold a bed, or no registrations have been verified yet
                 yet.{' '}
                 <button onClick={onGoToPhase2} className="font-semibold text-emerald-700 underline">
@@ -730,7 +730,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                 <select
                   value={assignStudentUid}
                   onChange={(e) => setAssignStudentUid(e.target.value)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                  className="rounded-lg border border-border bg-card/90 px-3 py-2 text-xs text-foreground"
                 >
                   <option value="">Select verified unassigned student...</option>
                   {unassignedVerifiedStudents.map((stu) => (
@@ -742,7 +742,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                 <select
                   value={assignBedId}
                   onChange={(e) => setAssignBedId(e.target.value)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                  className="rounded-lg border border-border bg-card/90 px-3 py-2 text-xs text-foreground"
                 >
                   <option value="">Select available bed...</option>
                   {availableBeds.map((bed) => (
@@ -773,7 +773,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
 
           {/* Inline Transfer Drawer */}
           {transferTargetStudentUid && (
-            <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 flex flex-wrap items-center justify-between gap-3">
+            <section className="rounded-xl border border-indigo-200 bg-indigo-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-indigo-950">
                 <strong>Transfer Resident:</strong>{' '}
                 {housing.beds.find((b) => b.occupantUid === transferTargetStudentUid)?.occupantDisplayName ||
@@ -788,7 +788,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                 <select
                   value={transferTargetBedId}
                   onChange={(e) => setTransferTargetBedId(e.target.value)}
-                  className="rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs text-slate-900"
+                  className="rounded-lg border border-indigo-300 bg-card/90 px-3 py-1.5 text-xs text-foreground"
                 >
                   <option value="">Pick target available bed...</option>
                   {availableBeds.map((bed) => (
@@ -817,7 +817,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                     setTransferTargetStudentUid(null);
                     setTransferTargetBedId('');
                   }}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="rounded-lg border border-border bg-card/90 px-3 py-1.5 text-xs font-medium text-foreground/90 hover:bg-muted/45"
                 >
                   Cancel
                 </button>
@@ -826,22 +826,22 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
           )}
 
           {/* Rooms & Beds Inventory Grid */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+          <section className="rounded-xl border border-border bg-card/90 p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
                   <input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search room, bed, or resident..."
-                    className="w-56 rounded-lg border border-slate-300 bg-white pl-8 pr-3 py-1.5 text-xs text-slate-900"
+                    className="w-56 rounded-lg border border-border bg-card/90 pl-8 pr-3 py-1.5 text-xs text-foreground"
                   />
                 </div>
                 <select
                   value={buildingFilter}
                   onChange={(e) => setBuildingFilter(e.target.value)}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+                  className="rounded-lg border border-border bg-card/90 px-2.5 py-1.5 text-xs text-foreground"
                 >
                   <option value="all">All Buildings</option>
                   {housing.buildings.map((b) => (
@@ -852,13 +852,13 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                 </select>
               </div>
 
-              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+              <div className="inline-flex rounded-lg border border-border bg-muted/45 p-0.5 text-xs">
                 {(['all', 'available', 'occupied', 'unavailable'] as BedStatusFilter[]).map((st) => (
                   <button
                     key={st}
                     onClick={() => setStatusFilter(st)}
                     className={`rounded-md px-2.5 py-1 font-medium capitalize transition ${
-                      statusFilter === st ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                      statusFilter === st ? 'bg-card/90 text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {st}
@@ -868,7 +868,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
             </div>
 
             {filteredBeds.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-slate-300 py-10 text-center text-xs text-slate-500">
+              <div className="rounded-lg border border-dashed border-border py-10 text-center text-xs text-muted-foreground">
                 {housing.beds.length === 0
                   ? 'No rooms or beds configured yet. Use the Quick Room Wizard above to create your first room and physical beds.'
                   : 'No beds match the current search or status filter.'}
@@ -876,7 +876,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                  <thead className="border-b border-border text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
                       <th className="py-2.5 pr-3">Bed</th>
                       <th className="py-2.5 pr-3">Room / Floor</th>
@@ -887,56 +887,56 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                       <th className="py-2.5 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border">
                     {filteredBeds.map((bed: LiveBed) => {
                       const room = roomMap.get(bed.roomId);
                       const isEditing = editingBed?.id === bed.id;
                       return (
-                        <tr key={bed.id} className="h-10 hover:bg-slate-50/80">
-                          <td className="py-1.5 pr-3 font-mono font-semibold text-slate-900 tabular-nums">
+                        <tr key={bed.id} className="h-10 hover:bg-muted/45">
+                          <td className="py-1.5 pr-3 font-mono font-semibold text-foreground tabular-nums">
                             {isEditing ? (
                               <input
                                 value={editingBed.label}
                                 onChange={(e) => setEditingBed({ ...editingBed, label: e.target.value })}
-                                className="w-24 rounded border border-slate-300 px-2 py-0.5 text-xs font-mono"
+                                className="w-24 rounded border border-border px-2 py-0.5 text-xs font-mono"
                               />
                             ) : (
                               bed.label
                             )}
                           </td>
-                          <td className="py-1.5 pr-3 font-mono text-slate-700 tabular-nums">
+                          <td className="py-1.5 pr-3 font-mono text-foreground/90 tabular-nums">
                             Rm {bed.roomNumber} &middot; F{room?.floor ?? '-'}
                           </td>
-                          <td className="py-1.5 pr-3 text-slate-600">
+                          <td className="py-1.5 pr-3 text-muted-foreground">
                             {buildingMap.get(bed.buildingId) || room?.buildingName || '-'}
                           </td>
                           <td className="py-1.5 pr-3">
                             <span
                               className={`inline-flex rounded px-1.5 py-0.5 text-[11px] font-semibold ${
                                 bed.status === 'available'
-                                  ? 'bg-emerald-50 text-emerald-700'
+                                  ? 'bg-emerald-500/10 text-emerald-700'
                                   : bed.status === 'occupied'
-                                    ? 'bg-slate-100 text-slate-800'
-                                    : 'bg-amber-50 text-amber-800'
+                                    ? 'bg-secondary text-foreground'
+                                    : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
                               }`}
                             >
                               {bed.status}
                             </span>
                           </td>
-                          <td className="py-1.5 pr-3 text-slate-800">
+                          <td className="py-1.5 pr-3 text-foreground">
                             {bed.occupantDisplayName ? (
                               <span className="font-medium">{bed.occupantDisplayName}</span>
                             ) : (
-                              <span className="text-slate-400">—</span>
+                              <span className="text-muted-foreground">-</span>
                             )}
                           </td>
-                          <td className="py-1.5 pr-3 text-right font-mono font-medium text-slate-900 tabular-nums">
+                          <td className="py-1.5 pr-3 text-right font-mono font-medium text-foreground tabular-nums">
                             {isEditing ? (
                               <input
                                 type="number"
                                 value={editingBed.ratePkr}
                                 onChange={(e) => setEditingBed({ ...editingBed, ratePkr: e.target.value })}
-                                className="w-24 rounded border border-slate-300 px-2 py-0.5 text-right text-xs font-mono"
+                                className="w-24 rounded border border-border px-2 py-0.5 text-right text-xs font-mono"
                               />
                             ) : (
                               formatPkrFromMinor(bed.rateMinor)
@@ -964,7 +964,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                                 </button>
                                 <button
                                   onClick={() => setEditingBed(null)}
-                                  className="rounded border border-slate-300 px-2 py-1 text-[11px] text-slate-600"
+                                  className="rounded border border-border px-2 py-1 text-[11px] text-muted-foreground"
                                 >
                                   Cancel
                                 </button>
@@ -979,14 +979,14 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                                         setTransferTargetStudentUid(bed.occupantUid!);
                                         setTransferTargetBedId('');
                                       }}
-                                      className="inline-flex items-center gap-1 rounded border border-indigo-200 bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-800 hover:bg-indigo-100 disabled:opacity-40"
+                                      className="inline-flex items-center gap-1 rounded border border-indigo-200 bg-indigo-500/10 px-2 py-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 dark:text-indigo-300 hover:bg-indigo-500/15 disabled:opacity-40"
                                     >
                                       <ArrowRightLeft className="h-3 w-3" /> Transfer
                                     </button>
                                     <button
                                       disabled={submitting}
                                       onClick={() => void runAction(() => housing.checkoutStudent(bed.occupantUid!))}
-                                      className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-40"
+                                      className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-500/10 px-2 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/15 disabled:opacity-40"
                                     >
                                       <LogOut className="h-3 w-3" /> Check Out
                                     </button>
@@ -1003,7 +1003,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                                           ),
                                         )
                                       }
-                                      className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                                      className="inline-flex items-center gap-1 rounded border border-border bg-card/90 px-2 py-1 text-[11px] font-medium text-foreground/90 hover:bg-muted/45"
                                     >
                                       <Wrench className="h-3 w-3" />
                                       {bed.status === 'available' ? 'Maintenance' : 'Mark Available'}
@@ -1016,7 +1016,7 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                                           ratePkr: String(Math.round(bed.rateMinor / 100)),
                                         })
                                       }
-                                      className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                                      className="rounded border border-border bg-card/90 px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted/45"
                                     >
                                       Edit
                                     </button>
@@ -1035,22 +1035,22 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
           </section>
 
           {/* Arrivals, Transfers & Departures Log */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5">
+          <section className="rounded-xl border border-border bg-card/90 p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-bold text-slate-900">Arrivals, Transfers &amp; Departures</h2>
-              <span className="font-mono text-xs text-slate-500 tabular-nums">
+              <h2 className="text-sm font-bold text-foreground">Arrivals, Transfers &amp; Departures</h2>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">
                 {housing.assignments.length} record(s)
               </span>
             </div>
             {housing.assignments.length === 0 ? (
-              <div className="py-4 text-xs text-slate-500">
+              <div className="py-4 text-xs text-muted-foreground">
                 No bed assignments recorded yet. Assign a verified student to an available bed to populate move-in and
                 departure logs.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                  <thead className="border-b border-border text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
                       <th className="py-2 pr-3">Resident</th>
                       <th className="py-2 pr-3">Room / Bed</th>
@@ -1060,31 +1060,31 @@ export const Phase3HousingConsole: React.FC<Phase3HousingConsoleProps> = ({
                       <th className="py-2 text-right">Rate Snapshot</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border">
                     {housing.assignments.slice(0, 20).map((asg) => (
                       <tr key={asg.id} className="h-9">
-                        <td className="pr-3 font-medium text-slate-900">{asg.studentDisplayName}</td>
-                        <td className="pr-3 font-mono text-slate-700 tabular-nums">
+                        <td className="pr-3 font-medium text-foreground">{asg.studentDisplayName}</td>
+                        <td className="pr-3 font-mono text-foreground/90 tabular-nums">
                           Rm {asg.roomNumber} &middot; {asg.bedLabel}
                         </td>
                         <td className="pr-3">
                           <span
                             className={`inline-flex rounded px-1.5 py-0.5 text-[11px] font-semibold ${
                               asg.status === 'active'
-                                ? 'bg-emerald-50 text-emerald-700'
+                                ? 'bg-emerald-500/10 text-emerald-700'
                                 : asg.status === 'transferred'
-                                  ? 'bg-indigo-50 text-indigo-700'
-                                  : 'bg-slate-100 text-slate-600'
+                                  ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+                                  : 'bg-secondary text-muted-foreground'
                             }`}
                           >
                             {asg.status}
                           </span>
                         </td>
-                        <td className="pr-3 text-slate-500 tabular-nums">{formatKarachiTimestamp(asg.startAt)}</td>
-                        <td className="pr-3 text-slate-500 tabular-nums">
-                          {asg.endAt ? formatKarachiTimestamp(asg.endAt) : '—'}
+                        <td className="pr-3 text-muted-foreground tabular-nums">{formatKarachiTimestamp(asg.startAt)}</td>
+                        <td className="pr-3 text-muted-foreground tabular-nums">
+                          {asg.endAt ? formatKarachiTimestamp(asg.endAt) : '-'}
                         </td>
-                        <td className="text-right font-mono text-slate-900 tabular-nums">
+                        <td className="text-right font-mono text-foreground tabular-nums">
                           {formatPkrFromMinor(asg.rateSnapshotMinor)}
                         </td>
                       </tr>

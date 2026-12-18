@@ -303,7 +303,7 @@ export function generateAiInsightWithGuardrails(input: {
       rejectedAiOutput: false,
       blockedByKillSwitch: true,
       blockedByBudget: false,
-      statusNote: 'Blocked by platform AI kill switch — deterministic report generated locally.',
+      statusNote: 'Blocked by platform AI kill switch: deterministic report generated locally.',
     };
   }
 
@@ -349,7 +349,7 @@ export function generateAiInsightWithGuardrails(input: {
       rejectedAiOutput: false,
       blockedByKillSwitch: false,
       blockedByBudget: true,
-      statusNote: 'Monthly AI token cost cap reached — deterministic fallback generated.',
+      statusNote: 'Monthly AI token cost cap reached: deterministic fallback generated.',
     };
   }
 
@@ -372,7 +372,7 @@ export function generateAiInsightWithGuardrails(input: {
       rejectedAiOutput: false,
       blockedByKillSwitch: false,
       blockedByBudget: false,
-      statusNote: 'AI provider unavailable — served deterministic report fallback.',
+      statusNote: 'AI provider unavailable: served deterministic report fallback.',
     };
   }
 
@@ -411,7 +411,7 @@ export function generateAiInsightWithGuardrails(input: {
         : []),
     ],
     caveats: [
-      'Advisory output only — Maskan AI has read-only aggregate access and cannot write to ledger, payroll, or rent schedules.',
+      'Advisory output only: Maskan AI has read-only aggregate access and cannot write to ledger, payroll, or rent schedules.',
       'All monetary amounts verified against canonical FinanceReportSnapshot before saving.',
     ],
     citedRevenueMinor: m.accrualRevenueMinor,

@@ -723,7 +723,7 @@ export function usePhase7Finance({
           hostelId: hid,
           sourceType: 'expense',
           sourceId: expenseId,
-          description: `${input.category}: ${vendor} — ${description}`.slice(0, 200),
+          description: `${input.category}: ${vendor} (${description})`.slice(0, 200),
           currency: 'PKR',
           effectiveDate: incurredDate,
           postings,

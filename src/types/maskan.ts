@@ -6,6 +6,16 @@ export interface Hostel {
   id: string;
   name: string;
   city: string;
+  address?: string;
+  category?: 'boys' | 'girls' | 'coed';
+  floorsCount?: number;
+  totalRoomsCapacity?: number;
+  curfewTime?: string;
+  facilities?: string[];
+  adminName?: string;
+  adminEmail?: string;
+  adminPhone?: string;
+  payoutAccount?: string;
   status: TenantStatus;
   timezone: 'Asia/Karachi';
   currency: 'PKR';
@@ -21,14 +31,21 @@ export interface StudentProfile {
   uid: string;
   hostelId: string;
   displayName: string;
+  email?: string;
   phone: string;
   cnicMasked: string;
   cnicValidFormat: boolean;
+  institute?: string;
+  rollNumber?: string;
   guardianName: string;
+  guardianRelation?: string;
   guardianPhone: string;
   guardianOccupation: string;
   address: string;
   bloodGroup?: string;
+  preferredRoomType?: string;
+  moveInDate?: string;
+  accessibilityNote?: string;
   consentVersion: string;
   registrationState: RegistrationState;
   decisionReason?: string;
@@ -113,7 +130,7 @@ export interface Payment {
   hostelId: string;
   invoiceId: string;
   studentUid: string;
-  method: 'bank_transfer' | 'cash' | 'easypaisa_manual';
+  method: 'bank_transfer' | 'cash' | 'easypaisa_manual' | 'jazzcash_manual' | 'safepay_sandbox';
   amountMinor: number;
   referenceKey: string;
   proofNote: string;
@@ -175,6 +192,7 @@ export interface MealOrder {
   entitlementSource: 'subscription' | 'daily_paid';
   amountMinor: number;
   tokenCode: string;
+  paymentReference?: string;
   state: 'issued' | 'redeemed' | 'expired' | 'cancelled';
   redeemedAt?: string;
 }

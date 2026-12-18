@@ -1,12 +1,12 @@
 {
-  "projectId": "gen-lang-client-0536677432",
-  "appId": "1:523537175796:web:f64ed0988d4ca1b06c7aa1",
-  "apiKey": "AIzaSyCpTnS_4jbgP4dOexiDHdfSfqHtiPIABEo",
-  "authDomain": "gen-lang-client-0536677432.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-maskan-8558fe0c-3fff-4008-a55f-70ef143469a7",
-  "storageBucket": "gen-lang-client-0536677432.firebasestorage.app",
-  "messagingSenderId": "523537175796",
+  "projectId": "maskan-pk",
+  "appId": "1:884030903099:web:c2de8959830601d6c7dd1e",
+  "apiKey": "AIzaSyBEv25ybB6BncSbgPgsPUhyOT_X2tdCn_E",
+  "authDomain": "maskan-pk.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "maskan-pk.firebasestorage.app",
+  "messagingSenderId": "884030903099",
   "measurementId": "",
-  "oAuthClientId": "523537175796-ma0mrkqvjnhha5a08dn5t80rci357tq9.apps.googleusercontent.com",
+  "oAuthClientId": "",
   "recaptchaSiteKey": ""
 }

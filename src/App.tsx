@@ -7,17 +7,20 @@ import {
   Box,
   Building2,
   ClipboardList,
+  CreditCard,
   GraduationCap,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageSquare,
   Moon,
-  QrCode,
+  PlusCircle,
   Receipt,
   RotateCcw,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   Terminal,
@@ -26,7 +29,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { Button, LiquidButton } from '@/components/ui/liquid-glass-button';
+import { LiquidButton } from '@/components/ui/liquid-glass-button';
 import RibbonGlow from '@/components/ui/ribbon-glow';
 import PipeRunner from '@/components/ui/motion-orbit';
 import { AppSection, DashboardOverview } from './components/DashboardOverview';
@@ -44,8 +47,15 @@ import { Phase6RequestsConsole } from './components/Phase6RequestsConsole';
 import { Phase7FinanceConsole } from './components/Phase7FinanceConsole';
 import { Phase8AiChatConsole } from './components/Phase8AiChatConsole';
 import { Phase9PropertySafetyConsole } from './components/Phase9PropertySafetyConsole';
-import { StudentConsole } from './components/StudentConsole';
-import { signInWithGoogle, signOutUser } from './firebase';
+import { SafepayGatewayPage } from './components/SafepayGatewayPage';
+import { StudentConsole, StudentTab } from './components/StudentConsole';
+import { completeGoogleRedirectSignIn, signInWithGoogle, signOutUser } from './firebase';
+import {
+  loadSafepayGatewayTarget,
+  SafepayAuthorizedResult,
+  SafepayGatewayTarget,
+  saveSafepayGatewayTarget,
+} from './utils/safepayClient';
 import { CommandResult, useMaskanStore } from './hooks/useMaskanStore';
 import { usePhase1Firebase } from './hooks/usePhase1Firebase';
 import { usePhase3Housing } from './hooks/usePhase3Housing';
@@ -164,11 +174,20 @@ export function App() {
   const [demoMode, setDemoMode] = useState(false);
   const [demoTab, setDemoTab] = useState<DemoTab>('owner');
   const [demoOwnerTab, setDemoOwnerTab] = useState<OwnerTab>('overview');
+  const [demoStudentTab, setDemoStudentTab] = useState<StudentTab>('home');
+  const [devToolsOpen, setDevToolsOpen] = useState(false);
+  const [devSimulation, setDevSimulation] = useState(true);
   const [viewingPublicDocs, setViewingPublicDocs] = useState(false);
   const [selectedDemoHostelId, setSelectedDemoHostelId] = useState<string>(store.state.hostels[0].id);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [demoMobileNavOpen, setDemoMobileNavOpen] = useState(false);
   const [toast, setToast] = useState<CommandResult | null>(null);
+  const [safepayTarget, setSafepayTarget] = useState<SafepayGatewayTarget | null>(() => {
+    if (typeof window !== 'undefined' && window.location.pathname === '/checkout') {
+      return loadSafepayGatewayTarget();
+    }
+    return null;
+  });
 
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
@@ -209,12 +228,120 @@ export function App() {
     setToast(res);
   };
 
+  useEffect(() => {
+    void completeGoogleRedirectSignIn()
+      .then((res) => {
+        if (res?.user) {
+          setDemoMode(false);
+          setViewingPublicDocs(false);
+          notify({ ok: true, message: 'Signed in with Google.' });
+        }
+      })
+      .catch((err) => {
+        notify({
+          ok: false,
+          message: err instanceof Error ? err.message : 'Google redirect sign-in failed.',
+        });
+      });
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (window.location.pathname !== '/checkout') {
+        setSafepayTarget(null);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const openSafepayGateway = (target: SafepayGatewayTarget) => {
+    saveSafepayGatewayTarget(target);
+    setSafepayTarget(target);
+    window.history.pushState({ checkout: true }, '', `/checkout?invoice=${encodeURIComponent(target.invoiceId)}`);
+  };
+
+  const closeSafepayGateway = () => {
+    saveSafepayGatewayTarget(null);
+    setSafepayTarget(null);
+    if (window.location.pathname === '/checkout') {
+      window.history.replaceState({}, '', '/');
+    }
+  };
+
+  const handleSafepayComplete = (result: SafepayAuthorizedResult, target: SafepayGatewayTarget) => {
+    closeSafepayGateway();
+    if (target.mode === 'demo') {
+      setDemoMode(true);
+      setSelectedDemoHostelId(target.hostelId);
+      if (target.kind === 'mess_order' || target.kind === 'mess_plan') {
+        setDemoTab('student');
+        setDemoStudentTab('mess');
+        const res = store.orderMeal(target.hostelId, target.studentUid, target.messSlot ?? 'lunch', {
+          amountMinor: result.amountMinor,
+          paymentReference: result.paymentReference,
+        });
+        notify({
+          ok: res.ok,
+          message: res.ok
+            ? `Mess payment authorized via Safepay (${result.accountLabel}, Ref ${result.paymentReference}).`
+            : res.message,
+        });
+        return;
+      }
+
+      setDemoTab('student');
+      setDemoStudentTab('payments');
+      const res = store.submitPaymentProof({
+        hostelId: target.hostelId,
+        invoiceId: target.invoiceId,
+        studentUid: target.studentUid,
+        amountMinor: result.amountMinor,
+        method: 'safepay_sandbox',
+        referenceKey: result.paymentReference,
+        proofNote: `Safepay ${result.accountLabel} · Auth ${result.authorizationId} · ${result.tracker}`,
+      });
+      notify({
+        ok: res.ok,
+        message: res.ok
+          ? `Safepay payment authorized (${result.accountLabel}, Ref ${result.paymentReference}). Submitted for hostel verification.`
+          : res.message,
+      });
+      return;
+    }
+
+    fb.setSelectedHostelId(target.hostelId);
+    if (target.kind === 'mess_order' || target.kind === 'mess_plan') {
+      setSection('mess');
+    } else {
+      setSection('billing');
+    }
+    void billing
+      .submitPaymentProof({
+        invoiceId: target.invoiceId,
+        method: 'safepay_sandbox',
+        amountPkr: Math.round(result.amountMinor / 100),
+        referenceKey: result.paymentReference,
+        proofNote: `Safepay ${result.accountLabel} · Auth ${result.authorizationId} · ${result.tracker}`,
+      })
+      .then((res) => {
+        notify({
+          ok: res.ok,
+          message: res.ok
+            ? `Safepay payment authorized (${result.accountLabel}, Ref ${result.paymentReference}). Submitted to hostel billing.`
+            : res.message,
+        });
+      });
+  };
+
   const handleSignIn = async () => {
     try {
-      await signInWithGoogle();
-      setDemoMode(false);
-      setViewingPublicDocs(false);
-      notify({ ok: true, message: 'Signed in with Google.' });
+      const cred = await signInWithGoogle();
+      if (cred?.user) {
+        setDemoMode(false);
+        setViewingPublicDocs(false);
+        notify({ ok: true, message: 'Signed in with Google.' });
+      }
     } catch (err) {
       notify({
         ok: false,
@@ -237,11 +364,11 @@ export function App() {
     propSafety.loadingPhase9;
 
   const DashboardBackdrop = (
-    <div className="pointer-events-none fixed inset-0 z-0 opacity-75 dark:opacity-95">
+    <div className="pointer-events-none fixed inset-0 z-0 opacity-55 dark:opacity-95">
       <RibbonGlow
-        background={isDark ? '#050507' : '#ffffff'}
-        color1={isDark ? '#070707' : '#f4f4f5'}
-        color2={isDark ? '#130C2E' : '#d4d4d8'}
+        background={isDark ? '#050507' : '#f8fafc'}
+        color1={isDark ? '#070707' : '#6366f1'}
+        color2={isDark ? '#130C2E' : '#312e81'}
         speed={99}
       />
     </div>
@@ -260,37 +387,37 @@ export function App() {
       { id: 'overview', label: 'Overview', icon: LayoutDashboard, visible: true },
       {
         id: 'residents',
-        label: isStudent ? 'My Onboarding' : 'Residents & Identity',
+        label: isStudent ? 'Onboarding' : 'Residents',
         icon: ShieldCheck,
         visible: !isPureStaff,
       },
       {
         id: 'rooms',
-        label: isStudent ? 'My Room' : 'Rooms & Beds',
+        label: isStudent ? 'My Room' : 'Rooms',
         icon: BedDouble,
         visible: !isPureStaff,
       },
       {
         id: 'billing',
-        label: isStudent ? 'Rent & Receipts' : 'Billing & Deposits',
+        label: isStudent ? 'Rent' : 'Billing',
         icon: Banknote,
         visible: !isPureStaff,
       },
       {
         id: 'mess',
-        label: 'Mess & Meal QR',
+        label: 'Mess & Dining',
         icon: Utensils,
         visible: true,
       },
       {
         id: 'requests',
-        label: 'Requests & Notices',
+        label: 'Requests',
         icon: ClipboardList,
         visible: true,
       },
       {
         id: 'finance',
-        label: finance.isFinance ? 'Staff & Finance' : 'My Payslips',
+        label: finance.isFinance ? 'Finance' : 'Payslips',
         icon: Wallet,
         visible: finance.isFinance || isPureStaff || fb.isPlatformAdmin,
       },
@@ -302,37 +429,61 @@ export function App() {
       },
       {
         id: 'chat',
-        label: 'Hostel Chat',
+        label: 'Chat',
         icon: MessageSquare,
         visible: fb.ownMemberStatus === 'active',
       },
       {
         id: 'property',
-        label: '3D Property Map',
+        label: '3D Map',
         icon: Box,
         visible: fb.ownMemberStatus === 'active',
       },
       {
         id: 'safety',
-        label: 'Safety Check-Ins',
+        label: 'Safety',
         icon: ShieldCheck,
         visible: fb.ownMemberStatus === 'active',
       },
       {
         id: 'setup',
-        label: 'Hostel Setup',
+        label: 'Setup',
         icon: Settings,
         visible: true,
       },
       {
         id: 'platform',
-        label: 'Platform Ops',
+        label: 'Ops',
         icon: Terminal,
         visible: fb.isPlatformAdmin,
       },
     ],
     [isStudent, isPureStaff, finance.isFinance, fb.isPlatformAdmin, fb.ownMemberStatus],
   );
+
+  // Standalone Safepay Hosted Checkout Page
+  if (safepayTarget) {
+    return (
+      <ErrorBoundary>
+        <SafepayGatewayPage
+          target={safepayTarget}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
+          onCancel={() => {
+            if (safepayTarget.mode === 'demo') {
+              setDemoMode(true);
+              setDemoTab('student');
+              setDemoStudentTab('payments');
+              setSelectedDemoHostelId(safepayTarget.hostelId);
+            }
+            closeSafepayGateway();
+            notify({ ok: false, message: 'Safepay checkout cancelled. Your invoice remains open.' });
+          }}
+          onComplete={handleSafepayComplete}
+        />
+      </ErrorBoundary>
+    );
+  }
 
   // Public Architecture Docs view from Landing Page
   if (!fb.user && !demoMode && viewingPublicDocs) {
@@ -401,26 +552,35 @@ export function App() {
     );
   }
 
-  // Interactive Demo Mode (Unified design.md Sidebar + Topbar Workspace Shell)
-  if (!fb.user && demoMode) {
+  // Sandbox & Dev Workspace Shell (Admin, Student, and Dev/Ops views)
+  if (demoMode) {
     const ownerNavItems: { id: OwnerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-      { id: 'overview', label: 'Overview & Room Map', icon: Building2 },
-      { id: 'onboarding', label: 'Residents & ID Review', icon: UserCheck },
-      { id: 'housing', label: 'Beds & Vehicles', icon: BedDouble },
-      { id: 'billing', label: 'Billing & Deposits', icon: Receipt },
-      { id: 'mess', label: 'Mess & Meal QR', icon: QrCode },
-      { id: 'requests', label: 'Requests & Notices', icon: ClipboardList },
-      { id: 'finance', label: 'Staff & Ledger', icon: Wallet },
+      { id: 'overview', label: 'Overview', icon: Building2 },
+      { id: 'register', label: 'Register Hostel', icon: PlusCircle },
+      { id: 'onboarding', label: 'Residents', icon: UserCheck },
+      { id: 'housing', label: 'Rooms', icon: BedDouble },
+      { id: 'billing', label: 'Billing', icon: Receipt },
+      { id: 'mess', label: 'Mess & Dining', icon: Utensils },
+      { id: 'requests', label: 'Requests', icon: ClipboardList },
+      { id: 'finance', label: 'Ledger', icon: Wallet },
+    ];
+
+    const studentNavItems: { id: StudentTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+      { id: 'home', label: 'My Home', icon: Home },
+      { id: 'onboarding', label: 'Onboarding', icon: UserCheck },
+      { id: 'payments', label: 'Payments', icon: CreditCard },
+      { id: 'mess', label: 'Mess & Dining', icon: Utensils },
+      { id: 'requests', label: 'Requests', icon: ClipboardList },
     ];
 
     const demoHeaderTitle =
       demoTab === 'owner'
-        ? ownerNavItems.find((i) => i.id === demoOwnerTab)?.label ?? 'Owner Workspace'
+        ? ownerNavItems.find((i) => i.id === demoOwnerTab)?.label ?? 'Admin'
         : demoTab === 'student'
-          ? 'Student Self-Service Portal'
+          ? studentNavItems.find((i) => i.id === demoStudentTab)?.label ?? 'Student'
           : demoTab === 'developer'
-            ? 'Platform Operations'
-            : 'Architecture & Security Specs';
+            ? 'Platform Ops'
+            : 'Docs';
 
     const DemoSidebarContent = (
       <div className="flex h-full flex-col justify-between p-4">
@@ -437,75 +597,38 @@ export function App() {
               <span className="text-base">Maskan</span>
             </button>
             <span className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Sandbox
+              {demoTab === 'student' ? 'Student' : demoTab === 'developer' ? 'Dev Ops' : 'Admin'}
             </span>
           </div>
 
-          {/* Role Perspective Switcher */}
-          <div className="space-y-1.5">
-            <div className="px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Perspective
-            </div>
-            <div className="grid grid-cols-3 gap-1 rounded-lg border border-sidebar-border bg-background/60 p-1">
-              {[
-                { id: 'owner' as const, label: 'Owner', icon: Building2 },
-                { id: 'student' as const, label: 'Student', icon: GraduationCap },
-                { id: 'developer' as const, label: 'Ops', icon: Terminal },
-              ].map((role) => {
-                const Icon = role.icon;
-                const active = demoTab === role.id;
-                return (
-                  <button
-                    key={role.id}
-                    onClick={() => {
-                      setDemoTab(role.id);
-                      setDemoMobileNavOpen(false);
-                    }}
-                    className={`flex flex-col items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-medium transition-colors ${
-                      active
-                        ? 'bg-primary text-primary-foreground shadow-xs'
-                        : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground'
-                    }`}
-                  >
-                    <Icon className="size-3.5" />
-                    <span>{role.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Active Demo Hostel Switcher */}
-          {(demoTab === 'owner' || demoTab === 'student') && (
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Demo Hostel
-                </span>
+          {/* 3-Way Role Switcher: Admin, Student, and Dev */}
+          <div className="grid grid-cols-3 gap-1 rounded-lg border border-sidebar-border bg-background/60 p-1">
+            {[
+              { id: 'owner' as const, label: 'Admin', icon: Building2 },
+              { id: 'student' as const, label: 'Student', icon: GraduationCap },
+              { id: 'developer' as const, label: 'Dev', icon: Terminal },
+            ].map((role) => {
+              const Icon = role.icon;
+              const active = demoTab === role.id;
+              return (
                 <button
+                  key={role.id}
                   onClick={() => {
-                    store.resetDemo();
-                    notify({ ok: true, message: 'Demo data reset to clean initial state.' });
+                    setDemoTab(role.id);
+                    setDemoMobileNavOpen(false);
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                  className={`flex flex-col items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-medium transition-colors ${
+                    active
+                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                  }`}
                 >
-                  <RotateCcw className="size-3" /> Reset
+                  <Icon className="size-3.5" />
+                  <span>{role.label}</span>
                 </button>
-              </div>
-              <select
-                value={demoHostel.id}
-                onChange={(e) => setSelectedDemoHostelId(e.target.value)}
-                aria-label="Select demo hostel"
-                className="w-full rounded-lg border border-sidebar-border bg-background px-2.5 py-2 text-xs font-medium text-foreground"
-              >
-                {store.state.hostels.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.name} ({h.city})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+              );
+            })}
+          </div>
 
           {/* Contextual Navigation */}
           <nav className="space-y-1">
@@ -532,54 +655,164 @@ export function App() {
                 );
               })}
 
-            {demoTab === 'student' && (
-              <div className="rounded-lg border border-sidebar-border bg-background/60 p-3 text-xs text-muted-foreground">
-                Inspect verification state, submit manual payment proofs, redeem daily mess QR passes, and raise
-                room-linked requests.
-              </div>
-            )}
+            {demoTab === 'student' &&
+              studentNavItems.map((item) => {
+                const Icon = item.icon;
+                const active = demoStudentTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setDemoStudentTab(item.id);
+                      setDemoMobileNavOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                      active
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                    }`}
+                  >
+                    <Icon className="size-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
 
             {demoTab === 'developer' && (
-              <div className="rounded-lg border border-sidebar-border bg-background/60 p-3 text-xs text-muted-foreground">
-                Manage tenant suspension, retry failed jobs from redacted logs, and approve dual-control support grants.
+              <div className="space-y-2">
+                <div className="rounded-lg border border-sidebar-border bg-background/60 p-3 text-xs text-muted-foreground">
+                  Platform Operations &amp; Dev Sandbox: test tenant suspension, job retries, support grants, and
+                  architecture specs.
+                </div>
+                <button
+                  onClick={() => {
+                    setDemoTab('docs');
+                    setDemoMobileNavOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg border border-sidebar-border px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+                >
+                  <BookOpen className="size-4 shrink-0" />
+                  <span>Open System Docs</span>
+                </button>
               </div>
             )}
           </nav>
         </div>
 
         <div className="space-y-2 border-t border-sidebar-border pt-4">
+          {/* Collapsible Dev & Testing Controls */}
           <button
-            onClick={() => {
-              setDemoTab('docs');
-              setDemoMobileNavOpen(false);
-            }}
-            className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
-              demoTab === 'docs'
-                ? 'bg-primary text-primary-foreground'
+            onClick={() => setDevToolsOpen((v) => !v)}
+            className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+              devToolsOpen
+                ? 'bg-secondary text-foreground'
                 : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground'
             }`}
           >
-            <BookOpen className="size-4 shrink-0" />
-            <span>System Docs</span>
+            <span className="inline-flex items-center gap-2">
+              <SlidersHorizontal className="size-3.5" />
+              Dev &amp; Testing
+            </span>
+            <span className="text-[10px] uppercase">{devToolsOpen ? 'Hide' : 'Open'}</span>
           </button>
 
-          <Button
-            variant="cool"
-            size="sm"
-            onClick={() => void handleSignIn()}
-            className="w-full"
-          >
-            Sign in Live Workspace
-          </Button>
+          {devToolsOpen && (
+            <div className="space-y-2.5 rounded-xl border border-sidebar-border bg-background/75 p-3 text-xs">
+              <div className="space-y-1">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Hostel Dataset
+                </div>
+                <select
+                  value={demoHostel.id}
+                  onChange={(e) => setSelectedDemoHostelId(e.target.value)}
+                  aria-label="Select demo hostel"
+                  className="w-full rounded-lg border border-sidebar-border bg-background px-2 py-1.5 text-xs font-medium text-foreground"
+                >
+                  {store.state.hostels.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.name} ({h.city})
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <Button
+              <label className="flex cursor-pointer items-center justify-between gap-2 text-[11px] text-foreground">
+                <span>3D Query Simulation</span>
+                <input
+                  type="checkbox"
+                  checked={devSimulation}
+                  onChange={(e) => setDevSimulation(e.target.checked)}
+                  className="size-3.5 rounded accent-primary"
+                />
+              </label>
+
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  onClick={() => {
+                    setDemoTab('developer');
+                    setDemoMobileNavOpen(false);
+                  }}
+                  className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium ${
+                    demoTab === 'developer'
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-sidebar-border text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Platform Ops
+                </button>
+                <button
+                  onClick={() => {
+                    setDemoTab('docs');
+                    setDemoMobileNavOpen(false);
+                  }}
+                  className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium ${
+                    demoTab === 'docs'
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-sidebar-border text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Docs
+                </button>
+              </div>
+
+              <button
+                onClick={() => {
+                  store.resetDemo();
+                  notify({ ok: true, message: 'Demo data reset to clean initial state.' });
+                }}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-sidebar-border bg-secondary/70 py-1.5 text-[11px] font-medium text-foreground hover:bg-secondary"
+              >
+                <RotateCcw className="size-3" /> Reset Seed Data
+              </button>
+            </div>
+          )}
+
+          {fb.user ? (
+            <LiquidButton
+              size="sm"
+              onClick={() => setDemoMode(false)}
+              className="w-full text-foreground"
+            >
+              Return to Live Workspace
+            </LiquidButton>
+          ) : (
+            <LiquidButton
+              size="sm"
+              onClick={() => void handleSignIn()}
+              className="w-full text-foreground"
+            >
+              Sign in Live Workspace
+            </LiquidButton>
+          )}
+
+          <LiquidButton
             variant="ghost"
             size="sm"
             onClick={() => setDemoMode(false)}
-            className="w-full justify-start text-xs text-muted-foreground"
+            className="w-full justify-start text-xs text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="size-3.5" /> Back to Landing
-          </Button>
+          </LiquidButton>
         </div>
       </div>
     );
@@ -629,17 +862,17 @@ export function App() {
               </div>
 
               <div className="flex items-center gap-2.5">
-                <Button
+                <LiquidButton
                   variant="outline"
                   size="sm"
                   onClick={() => {
                     store.resetDemo();
                     notify({ ok: true, message: 'Demo data reset to clean initial state.' });
                   }}
-                  className="hidden sm:inline-flex text-xs"
+                  className="hidden sm:inline-flex text-xs text-foreground"
                 >
                   <RotateCcw className="size-3.5" /> Reset Data
-                </Button>
+                </LiquidButton>
                 <button
                   onClick={toggleTheme}
                   aria-label="Toggle light or dark theme"
@@ -647,14 +880,23 @@ export function App() {
                 >
                   {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
                 </button>
-                <Button
-                  variant="cool"
-                  size="sm"
-                  onClick={() => void handleSignIn()}
-                  className="rounded-full px-4 text-xs"
-                >
-                  Sign in Live
-                </Button>
+                {fb.user ? (
+                  <LiquidButton
+                    size="sm"
+                    onClick={() => setDemoMode(false)}
+                    className="px-4 text-xs text-foreground"
+                  >
+                    Live Workspace
+                  </LiquidButton>
+                ) : (
+                  <LiquidButton
+                    size="sm"
+                    onClick={() => void handleSignIn()}
+                    className="px-4 text-xs text-foreground"
+                  >
+                    Sign in Live
+                  </LiquidButton>
+                )}
               </div>
             </header>
 
@@ -682,7 +924,12 @@ export function App() {
                   activeTab={demoOwnerTab}
                   onTabChange={setDemoOwnerTab}
                   hideInternalTabs
+                  isDark={isDark}
+                  allowSimulation={devSimulation}
+                  onHostelRegistered={(hid) => setSelectedDemoHostelId(hid)}
+                  onOpenSafepay={openSafepayGateway}
                   actions={{
+                    registerHostel: store.registerHostel,
                     reviewRegistration: store.reviewRegistration,
                     assignBed: store.assignBed,
                     checkoutBed: store.checkoutBed,
@@ -692,6 +939,7 @@ export function App() {
                     reversePayment: store.reversePayment,
                     generateMonthlyInvoices: store.generateMonthlyInvoices,
                     refundDeposit: store.refundDeposit,
+                    deleteMealOrder: store.deleteMealOrder,
                     redeemMealToken: store.redeemMealToken,
                     transitionRequest: store.transitionRequest,
                     publishAnnouncement: store.publishAnnouncement,
@@ -706,10 +954,16 @@ export function App() {
                   hostel={demoHostel}
                   state={store.state}
                   onNotify={notify}
+                  activeTab={demoStudentTab}
+                  onTabChange={setDemoStudentTab}
+                  hideInternalTabs
+                  showResidentSwitcher={devToolsOpen}
+                  onOpenSafepay={openSafepayGateway}
                   actions={{
                     registerStudent: store.registerStudent,
                     submitPaymentProof: store.submitPaymentProof,
                     orderMeal: store.orderMeal,
+                    deleteMealOrder: store.deleteMealOrder,
                     createRequest: store.createRequest,
                     acknowledgeRule: store.acknowledgeRule,
                     submitVehicle: store.submitVehicle,
@@ -746,15 +1000,20 @@ export function App() {
           isDark={isDark}
           onToggleTheme={toggleTheme}
           onSignIn={() => void handleSignIn()}
-          onEnterDemo={() => setDemoMode(true)}
+          onEnterDemo={(role) => {
+            setDemoTab(role ?? 'owner');
+            setDemoMode(true);
+          }}
           onViewDocs={() => setViewingPublicDocs(true)}
+          authMessage={toast}
+          onDismissAuthMessage={() => setToast(null)}
         />
       </ErrorBoundary>
     );
   }
 
   const currentLabel =
-    navItems.find((n) => n.id === section)?.label ?? (section === 'docs' ? 'System Docs' : 'Maskan');
+    navItems.find((n) => n.id === section)?.label ?? (section === 'docs' ? 'Docs' : 'Maskan');
 
   const SidebarContent = (
     <div className="flex h-full flex-col justify-between p-4">
@@ -833,19 +1092,69 @@ export function App() {
 
       <div className="space-y-2 border-t border-sidebar-border pt-4">
         <button
-          onClick={() => {
-            setSection('docs');
-            setMobileNavOpen(false);
-          }}
-          className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
-            section === 'docs'
-              ? 'bg-primary text-primary-foreground'
+          onClick={() => setDevToolsOpen((v) => !v)}
+          className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+            devToolsOpen
+              ? 'bg-secondary text-foreground'
               : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground'
           }`}
         >
-          <BookOpen className="size-4 shrink-0" />
-          <span>System Docs</span>
+          <span className="inline-flex items-center gap-2">
+            <SlidersHorizontal className="size-3.5" />
+            Dev &amp; Testing
+          </span>
+          <span className="text-[10px] uppercase">{devToolsOpen ? 'Hide' : 'Open'}</span>
         </button>
+
+        {devToolsOpen && (
+          <div className="space-y-2 rounded-xl border border-sidebar-border bg-background/75 p-3 text-xs">
+            <label className="flex cursor-pointer items-center justify-between gap-2 text-[11px] text-foreground">
+              <span>3D Query Simulation</span>
+              <input
+                type="checkbox"
+                checked={devSimulation}
+                onChange={(e) => setDevSimulation(e.target.checked)}
+                className="size-3.5 rounded accent-primary"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                onClick={() => {
+                  setDemoTab('developer');
+                  setDemoMode(true);
+                  setMobileNavOpen(false);
+                }}
+                className="rounded-lg border border-sidebar-border px-2 py-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+              >
+                Dev Ops
+              </button>
+              <button
+                onClick={() => {
+                  setDemoTab('owner');
+                  setDemoMode(true);
+                  setMobileNavOpen(false);
+                }}
+                className="rounded-lg border border-sidebar-border px-2 py-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+              >
+                Sandbox
+              </button>
+            </div>
+            <button
+              onClick={() => {
+                setSection('docs');
+                setMobileNavOpen(false);
+              }}
+              className={`flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium ${
+                section === 'docs'
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-sidebar-border text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <BookOpen className="size-3.5 shrink-0" />
+              <span>Architecture Docs</span>
+            </button>
+          </div>
+        )}
 
         <div className="flex items-center justify-between gap-2 rounded-lg bg-background/70 p-2.5 border border-sidebar-border">
           <div className="min-w-0">
@@ -961,6 +1270,9 @@ export function App() {
                 reqStore={reqStore}
                 finance={finance}
                 onNavigate={setSection}
+                isDark={isDark}
+                devTesting={devSimulation}
+                onNotify={notify}
               />
             )}
 
@@ -998,6 +1310,7 @@ export function App() {
                 onNotify={notify}
                 onGoToPhase1={() => setSection('setup')}
                 onGoToPhase2={() => setSection('residents')}
+                onOpenSafepay={openSafepayGateway}
               />
             )}
 
@@ -1009,6 +1322,7 @@ export function App() {
                 onGoToPhase1={() => setSection('setup')}
                 onGoToPhase2={() => setSection('residents')}
                 onGoToPhase4={() => setSection('billing')}
+                onOpenSafepay={openSafepayGateway}
               />
             )}
 

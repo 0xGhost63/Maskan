@@ -766,7 +766,7 @@ export function usePhase8AiChat(params: {
     if (conv.type === 'direct') {
       const otherUid = conv.memberUids.find((uid) => uid !== user.uid) ?? '';
       if (otherUid && hasBlockBetween(blocks, user.uid, otherUid)) {
-        return { ok: false, message: 'Blocked sender or recipient — message denied.' };
+        return { ok: false, message: 'Blocked sender or recipient: message denied.' };
       }
     }
     const valid = validateChatMessageText(rawText);

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { AlertCircle, Box, Grid2X2, RotateCcw } from 'lucide-react';
-import { Button } from '@/components/ui/liquid-glass-button';
+import { LiquidButton } from '@/components/ui/liquid-glass-button';
 import { detectWebGlSupport, SceneRoomNode } from '../utils/propertySafetyMath';
 
 interface Hostel3DViewportProps {
@@ -275,21 +275,23 @@ export const Hostel3DViewport: React.FC<Hostel3DViewportProps> = ({
         </div>
         <div className="flex items-center gap-2">
           {!force2D && !webglError && (
-            <Button
+            <LiquidButton
               variant="outline"
               size="sm"
               onClick={() => setCameraResetNonce((n) => n + 1)}
+              className="text-foreground"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Reset Camera
-            </Button>
+            </LiquidButton>
           )}
-          <Button
+          <LiquidButton
             variant="outline"
             size="sm"
             onClick={() => {
               setWebglError(null);
               setForce2D((v) => !v);
             }}
+            className="text-foreground"
           >
             {force2D || webglError ? (
               <>
@@ -300,14 +302,14 @@ export const Hostel3DViewport: React.FC<Hostel3DViewportProps> = ({
                 <Grid2X2 className="h-3.5 w-3.5" /> 2D Blueprint Fallback
               </>
             )}
-          </Button>
+          </LiquidButton>
         </div>
       </div>
 
       {webglError && (
         <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-foreground">
           <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
-          <span>{webglError} — Showing accessible 2D room blueprint.</span>
+          <span>{webglError}. Showing accessible 2D room blueprint.</span>
         </div>
       )}
 

@@ -174,12 +174,12 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
   // 1. Auth Gate
   if (!fb.authReady || !fb.user) {
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-4">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card/90 p-8 text-center space-y-4">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700">
           <ClipboardList className="h-6 w-6" />
         </div>
-        <h2 className="text-lg font-bold text-slate-900">Requests, Rules &amp; Alerts</h2>
-        <p className="text-sm text-slate-600">
+        <h2 className="text-lg font-bold text-foreground">Requests, Rules &amp; Alerts</h2>
+        <p className="text-sm text-muted-foreground">
           Sign in with your verified Google account to submit or review leave/guest permissions, room-linked
           complaints, confidential staff reports, hostel rules acknowledgements, and announcements.
         </p>
@@ -196,12 +196,12 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
   // 2. No Hostel Gate
   if (!fb.activeHostel) {
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-amber-50/70 p-7 space-y-4">
-        <div className="flex items-center gap-2 text-amber-900 font-bold text-base">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-amber-500/10 p-7 space-y-4">
+        <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-bold text-base">
           <AlertTriangle className="h-5 w-5 text-amber-700" />
           No Hostel Selected Yet
         </div>
-        <p className="text-sm text-amber-900/80">
+        <p className="text-sm text-amber-700 dark:text-amber-300/80">
           Provision a hostel or redeem an invite in Hostel Setup before using Requests &amp; Notices.
         </p>
         <button
@@ -217,12 +217,12 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
   // 3. Pending Gate
   if (!reqStore.isReviewer && fb.ownMemberStatus !== 'active') {
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-amber-300 bg-amber-50 p-7 space-y-4">
-        <div className="flex items-center gap-2 text-amber-900 font-bold text-base">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-amber-300 bg-amber-500/10 p-7 space-y-4">
+        <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-bold text-base">
           <ShieldAlert className="h-5 w-5 text-amber-700" />
           Requests &amp; Notices Locked Until Approval
         </div>
-        <p className="text-sm text-amber-900/85">
+        <p className="text-sm text-amber-700 dark:text-amber-300/85">
           Your membership for <strong>{fb.activeHostel.name}</strong> is{' '}
           <span className="font-mono font-bold uppercase">{fb.ownMemberStatus || 'pending'}</span>. Complete
           identity verification before submitting requests or acknowledging hostel rules.
@@ -245,17 +245,17 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card/90 p-5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-bold uppercase text-emerald-800">
+            <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
               Requests &amp; Notices
             </span>
-            <h2 className="text-base font-bold text-slate-900">
-              {fb.activeHostel.name} — Requests, Rules &amp; Durable Inbox
+            <h2 className="text-base font-bold text-foreground">
+              {fb.activeHostel.name}: Requests, Rules &amp; Durable Inbox
             </h2>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             Versioned request lifecycles, confidential staff-complaint isolation, room-linked indicators,
             immutable rule versions, and targeted announcements.
           </p>
@@ -265,7 +265,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
             <button
               disabled={submitting}
               onClick={() => void runAction(() => reqStore.reconcileRoomIndicators())}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border border-border bg-card/90 px-3 py-1.5 text-xs font-semibold text-foreground/90 hover:bg-muted/45"
             >
               Sync 3D Room Indicators ({reqStore.roomIndicators?.totalOpen ?? 0})
             </button>
@@ -273,7 +273,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
           <button
             onClick={() => void reqStore.loadPhase6Data()}
             disabled={reqStore.loadingRequests}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground/90 hover:bg-muted/45"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${reqStore.loadingRequests ? 'animate-spin' : ''}`} />
             Refresh
@@ -283,30 +283,30 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
 
       {/* KPI Strip */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        <div className="rounded-xl border border-border bg-card/90 p-4">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             {reqStore.isStaff ? 'Assigned Tasks' : 'Open Tickets'}
           </div>
-          <div className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">{queueStats.open}</div>
-          <div className="mt-0.5 text-[11px] text-slate-500">24h ack / 72h resolve SLA</div>
+          <div className="mt-1 font-mono text-xl font-bold text-foreground tabular-nums">{queueStats.open}</div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground">24h ack / 72h resolve SLA</div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        <div className="rounded-xl border border-border bg-card/90 p-4">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             Confidential Reports
           </div>
           <div className="mt-1 font-mono text-xl font-bold text-amber-700 tabular-nums">
             {queueStats.confidential}
           </div>
-          <div className="mt-0.5 text-[11px] text-slate-500">Accused staff strictly denied</div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground">Accused staff strictly denied</div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        <div className="rounded-xl border border-border bg-card/90 p-4">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             Published Rules Version
           </div>
           <div className="mt-1 font-mono text-xl font-bold text-emerald-700 tabular-nums">
             {latestRule ? `v${latestRule.version}` : 'None'}
           </div>
-          <div className="mt-0.5 text-[11px] text-slate-500">
+          <div className="mt-0.5 text-[11px] text-muted-foreground">
             {reqStore.isReviewer
               ? `${reqStore.ruleAcks.filter((a) => a.versionId === latestRule?.id).length} acknowledgement(s)`
               : ownAckForLatest
@@ -314,14 +314,14 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                 : 'Acknowledgement pending'}
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        <div className="rounded-xl border border-border bg-card/90 p-4">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             Durable Inbox Unread
           </div>
-          <div className="mt-1 font-mono text-xl font-bold text-indigo-700 tabular-nums">
+          <div className="mt-1 font-mono text-xl font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
             {queueStats.unreadNotifs}
           </div>
-          <div className="mt-0.5 text-[11px] text-slate-500">
+          <div className="mt-0.5 text-[11px] text-muted-foreground">
             {visibleAnnouncements.length} active notice(s)
           </div>
         </div>
@@ -329,24 +329,24 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
 
       {/* Student Request Submission Form */}
       {!reqStore.isReviewer && !reqStore.isStaff && (
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+        <section className="rounded-xl border border-border bg-card/90 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-foreground">
               Submit Request, Complaint, Suggestion or Ask a Thing
             </h3>
             {ownRoomLock && (
-              <span className="rounded bg-slate-100 px-2.5 py-0.5 font-mono text-xs text-slate-700">
+              <span className="rounded bg-secondary px-2.5 py-0.5 font-mono text-xs text-foreground/90">
                 Linked Room: Rm {ownRoomLock.roomNumber}
               </span>
             )}
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 text-xs">
             <label className="space-y-1">
-              <span className="font-medium text-slate-700">Request Category</span>
+              <span className="font-medium text-foreground/90">Request Category</span>
               <select
                 value={reqType}
                 onChange={(e) => setReqType(e.target.value as Phase6RequestType)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                className="w-full rounded-lg border border-border px-3 py-2"
               >
                 {REQUEST_TYPES.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -356,33 +356,33 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
               </select>
             </label>
             <label className="space-y-1 sm:col-span-2">
-              <span className="font-medium text-slate-700">Subject / Summary Title</span>
+              <span className="font-medium text-foreground/90">Subject / Summary Title</span>
               <input
                 value={reqTitle}
                 onChange={(e) => setReqTitle(e.target.value)}
                 placeholder="e.g. Weekend home leave / Room AC maintenance / Ask about laundry"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                className="w-full rounded-lg border border-border px-3 py-2"
               />
             </label>
 
             {(reqType === 'leave' || reqType === 'guest') && (
               <>
                 <label className="space-y-1">
-                  <span className="font-medium text-slate-700">Start Date</span>
+                  <span className="font-medium text-foreground/90">Start Date</span>
                   <input
                     type="date"
                     value={reqStartDate}
                     onChange={(e) => setReqStartDate(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    className="w-full rounded-lg border border-border px-3 py-2"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-medium text-slate-700">Return / End Date</span>
+                  <span className="font-medium text-foreground/90">Return / End Date</span>
                   <input
                     type="date"
                     value={reqEndDate}
                     onChange={(e) => setReqEndDate(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    className="w-full rounded-lg border border-border px-3 py-2"
                   />
                 </label>
               </>
@@ -391,12 +391,12 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
             {reqType === 'guest' && (
               <>
                 <label className="space-y-1">
-                  <span className="font-medium text-slate-700">Visitor Name (Minimal Details)</span>
+                  <span className="font-medium text-foreground/90">Visitor Name (Minimal Details)</span>
                   <input
                     value={reqVisitorName}
                     onChange={(e) => setReqVisitorName(e.target.value)}
                     placeholder="Visitor full name"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    className="w-full rounded-lg border border-border px-3 py-2"
                   />
                 </label>
                 <label className="flex items-center gap-2 pt-5">
@@ -404,20 +404,20 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                     type="checkbox"
                     checked={reqOvernight}
                     onChange={(e) => setReqOvernight(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300"
+                    className="h-4 w-4 rounded border-border"
                   />
-                  <span className="font-medium text-slate-700">Overnight stay (never auto-assigns bed)</span>
+                  <span className="font-medium text-foreground/90">Overnight stay (never auto-assigns bed)</span>
                 </label>
               </>
             )}
 
             {reqType === 'cleaning' && (
               <label className="space-y-1">
-                <span className="font-medium text-slate-700">Preferred Cleaning Slot</span>
+                <span className="font-medium text-foreground/90">Preferred Cleaning Slot</span>
                 <select
                   value={reqCleaningSlot}
                   onChange={(e) => setReqCleaningSlot(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  className="w-full rounded-lg border border-border px-3 py-2"
                 >
                   <option value="Morning (10:00–12:00)">Morning (10:00–12:00)</option>
                   <option value="Afternoon (14:00–16:00)">Afternoon (14:00–16:00)</option>
@@ -428,11 +428,11 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
 
             {isRoomLinkedRequestType(reqType) && housing.rooms.length > 0 && (
               <label className="space-y-1">
-                <span className="font-medium text-slate-700">Room Link (for Admin / 3D Indicator)</span>
+                <span className="font-medium text-foreground/90">Room Link (for Admin / 3D Indicator)</span>
                 <select
                   value={reqRoomId || ownRoomLock?.roomId || ''}
                   onChange={(e) => setReqRoomId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  className="w-full rounded-lg border border-border px-3 py-2"
                 >
                   <option value="">Use assigned room / none</option>
                   {housing.rooms.map((rm) => (
@@ -446,20 +446,20 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
 
             {reqType === 'staff_complaint' && (
               <label className="space-y-1">
-                <span className="font-medium text-amber-900">
+                <span className="font-medium text-amber-700 dark:text-amber-300">
                   Accused Staff/Manager UID (optional, strictly isolated)
                 </span>
                 <input
                   value={reqAccusedUid}
                   onChange={(e) => setReqAccusedUid(e.target.value)}
                   placeholder="Optional staff UID to block from viewing"
-                  className="w-full rounded-lg border border-amber-300 bg-amber-50/40 px-3 py-2 font-mono"
+                  className="w-full rounded-lg border border-amber-300 bg-amber-500/10 px-3 py-2 font-mono"
                 />
               </label>
             )}
 
             <label className="space-y-1 sm:col-span-2 lg:col-span-3">
-              <span className="font-medium text-slate-700">
+              <span className="font-medium text-foreground/90">
                 {reqType === 'staff_complaint'
                   ? 'Confidential Details (Stored in restricted requestPrivate; never routed to staff)'
                   : 'Details'}
@@ -469,7 +469,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                 value={reqDetails}
                 onChange={(e) => setReqDetails(e.target.value)}
                 placeholder="Describe your request clearly..."
-                className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                className="w-full rounded-lg border border-border px-3 py-2"
               />
             </label>
           </div>
@@ -512,9 +512,9 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
       {/* Main 2-Column Workspace: Requests Queue + Rules/Announcements/Inbox */}
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Left 2 cols: Request Queue & Confidential Threads */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 lg:col-span-2">
+        <section className="rounded-xl border border-border bg-card/90 p-5 space-y-4 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-foreground">
               {reqStore.isReviewer
                 ? 'Hostel Requests & Complaints Queue'
                 : reqStore.isStaff
@@ -525,7 +525,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
               <button
                 onClick={() => setTypeFilter('all')}
                 className={`rounded px-2 py-1 text-[11px] font-semibold ${
-                  typeFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
+                  typeFilter === 'all' ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'
                 }`}
               >
                 All ({reqStore.requests.length})
@@ -535,7 +535,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                   key={t.id}
                   onClick={() => setTypeFilter(t.id)}
                   className={`rounded px-2 py-1 text-[11px] font-semibold ${
-                    typeFilter === t.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
+                    typeFilter === t.id ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'
                   }`}
                 >
                   {t.id.replace('_', ' ')}
@@ -545,7 +545,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
           </div>
 
           {filteredRequests.length === 0 ? (
-            <p className="rounded-lg bg-slate-50 p-4 text-xs text-slate-500">
+            <p className="rounded-lg bg-muted/45 p-4 text-xs text-muted-foreground">
               No requests match this filter yet.
             </p>
           ) : (
@@ -558,37 +558,37 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                 const assigneeId = assigneeDraftByReq[r.id] ?? '';
 
                 return (
-                  <div key={r.id} className="rounded-lg border border-slate-200 p-4 text-xs space-y-2.5">
+                  <div key={r.id} className="rounded-lg border border-border p-4 text-xs space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold uppercase text-slate-700">
+                        <span className="rounded bg-secondary px-2 py-0.5 font-semibold uppercase text-foreground/90">
                           {r.type.replace('_', ' ')}
                         </span>
-                        <span className="font-bold text-slate-900 text-sm">{r.title}</span>
+                        <span className="font-bold text-foreground text-sm">{r.title}</span>
                         {r.confidential && (
-                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-900">
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">
                             <Lock className="h-3 w-3" /> Confidential
                           </span>
                         )}
                         {r.roomNumber && (
-                          <span className="rounded bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-indigo-800">
+                          <span className="rounded bg-indigo-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 dark:text-indigo-300">
                             Rm {r.roomNumber}
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5">
                         {(sla === 'ack_overdue' || sla === 'resolve_overdue') && (
-                          <span className="rounded bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-800">
+                          <span className="rounded bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-700 dark:text-rose-300">
                             {sla.replace('_', ' ')}
                           </span>
                         )}
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800 ring-1 ring-emerald-200">
+                        <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-200">
                           {r.status} · v{r.version}
                         </span>
                       </div>
                     </div>
 
-                    <div className="text-slate-600">
+                    <div className="text-muted-foreground">
                       From: <strong>{r.studentDisplayName}</strong>
                       {r.startDate && ` · ${r.startDate} → ${r.endDate}`}
                       {r.visitorName && ` · Visitor: ${r.visitorName} (${r.overnight ? 'Overnight' : 'Day'})`}
@@ -596,12 +596,12 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                       {r.assignedToName && ` · Assigned: ${r.assignedToName}`}
                     </div>
 
-                    <p className="rounded bg-slate-50 p-2.5 text-slate-800">
+                    <p className="rounded bg-muted/45 p-2.5 text-foreground">
                       {priv ? priv.confidentialDetails : r.details}
                     </p>
 
                     {r.decisionReason && (
-                      <div className="rounded bg-emerald-50/70 px-2.5 py-1.5 text-emerald-900">
+                      <div className="rounded bg-emerald-500/10 px-2.5 py-1.5 text-emerald-900">
                         <strong>Decision / Note:</strong> {r.decisionReason}
                       </div>
                     )}
@@ -610,7 +610,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
                         onClick={() => toggleExpandThread(r.id)}
-                        className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
+                        className="inline-flex items-center gap-1 rounded border border-border bg-card/90 px-2.5 py-1 font-medium text-foreground/90 hover:bg-muted/45"
                       >
                         <MessageSquare className="h-3 w-3" />
                         {expandedReqId === r.id ? 'Hide Thread' : 'Thread & Replies'}
@@ -626,7 +626,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                                 setDecisionDraftByReq((p) => ({ ...p, [r.id]: e.target.value }))
                               }
                               placeholder="Reason / note..."
-                              className="rounded border border-slate-300 px-2 py-1 text-xs"
+                              className="rounded border border-border px-2 py-1 text-xs"
                             />
                             {r.status === 'submitted' && (
                               <button
@@ -641,7 +641,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                                     }),
                                   )
                                 }
-                                className="rounded bg-slate-200 px-2.5 py-1 font-semibold text-slate-800"
+                                className="rounded bg-secondary px-2.5 py-1 font-semibold text-foreground"
                               >
                                 In Review
                               </button>
@@ -676,7 +676,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                                       }),
                                     )
                                   }
-                                  className="rounded bg-rose-100 px-2.5 py-1 font-semibold text-rose-800"
+                                  className="rounded bg-rose-500/15 px-2.5 py-1 font-semibold text-rose-700 dark:text-rose-300"
                                 >
                                   Reject
                                 </button>
@@ -690,7 +690,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                                       onChange={(e) =>
                                         setAssigneeDraftByReq((p) => ({ ...p, [r.id]: e.target.value }))
                                       }
-                                      className="rounded border border-slate-300 px-2 py-1"
+                                      className="rounded border border-border px-2 py-1"
                                     >
                                       <option value="">Assign staff...</option>
                                       {staffMembers.map((m) => (
@@ -755,7 +755,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                               }),
                             )
                           }
-                          className="rounded bg-slate-800 px-2.5 py-1 font-semibold text-white"
+                          className="rounded bg-primary px-2.5 py-1 font-semibold text-primary-foreground"
                         >
                           Close
                         </button>
@@ -796,7 +796,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                                 }),
                               )
                             }
-                            className="rounded border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-800"
+                            className="rounded border border-rose-200 bg-rose-500/10 px-2.5 py-1 font-semibold text-rose-700 dark:text-rose-300"
                           >
                             Cancel Request
                           </button>
@@ -817,7 +817,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                                 }),
                               )
                             }
-                            className="rounded border border-amber-300 bg-amber-50 px-2.5 py-1 font-semibold text-amber-900"
+                            className="rounded border border-amber-300 bg-amber-500/10 px-2.5 py-1 font-semibold text-amber-700 dark:text-amber-300"
                           >
                             Reopen / Escalate
                           </button>
@@ -826,16 +826,16 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
 
                     {/* Expanded Thread */}
                     {expandedReqId === r.id && (
-                      <div className="mt-2 space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                        <div className="font-semibold text-slate-700">Audit &amp; Reply Timeline</div>
+                      <div className="mt-2 space-y-2 rounded-lg border border-border bg-muted/45 p-3">
+                        <div className="font-semibold text-foreground/90">Audit &amp; Reply Timeline</div>
                         {events.length === 0 ? (
-                          <div className="text-slate-500">Loading events...</div>
+                          <div className="text-muted-foreground">Loading events...</div>
                         ) : (
                           <div className="space-y-1.5">
                             {events.map((ev) => (
-                              <div key={ev.id} className="rounded bg-white px-2.5 py-1.5 text-slate-700">
-                                <span className="font-semibold text-slate-900">{ev.actorName}</span>{' '}
-                                <span className="text-[10px] uppercase text-slate-500">({ev.kind})</span>:{' '}
+                              <div key={ev.id} className="rounded bg-card/90 px-2.5 py-1.5 text-foreground/90">
+                                <span className="font-semibold text-foreground">{ev.actorName}</span>{' '}
+                                <span className="text-[10px] uppercase text-muted-foreground">({ev.kind})</span>:{' '}
                                 {ev.message}
                               </div>
                             ))}
@@ -846,7 +846,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                             value={replyDraft}
                             onChange={(e) => setReplyDraft(e.target.value)}
                             placeholder="Write a reply..."
-                            className="flex-1 rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                            className="flex-1 rounded border border-border bg-card/90 px-2.5 py-1.5"
                           />
                           <button
                             disabled={submitting}
@@ -856,7 +856,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                                 () => setReplyDraft(''),
                               )
                             }
-                            className="inline-flex items-center gap-1 rounded bg-slate-900 px-3 py-1.5 font-semibold text-white"
+                            className="inline-flex items-center gap-1 rounded bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
                           >
                             <Send className="h-3 w-3" /> Send
                           </button>
@@ -873,21 +873,21 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
         {/* Right Col: Hostel Rules, Announcements & Durable Inbox */}
         <div className="space-y-6">
           {/* Hostel Rules */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+          <section className="rounded-xl border border-border bg-card/90 p-5 space-y-3">
             <div className="flex items-center gap-2">
               <BookOpenCheck className="h-4 w-4 text-emerald-700" />
-              <h3 className="text-sm font-bold text-slate-900">Versioned Hostel Rules</h3>
+              <h3 className="text-sm font-bold text-foreground">Versioned Hostel Rules</h3>
             </div>
 
             {latestRule ? (
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-2">
+              <div className="rounded-lg border border-border bg-muted/45 p-3 text-xs space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900">
+                  <span className="font-bold text-foreground">
                     v{latestRule.version}: {latestRule.title}
                   </span>
-                  <span className="font-mono text-[11px] text-slate-500">{latestRule.effectiveDate}</span>
+                  <span className="font-mono text-[11px] text-muted-foreground">{latestRule.effectiveDate}</span>
                 </div>
-                <p className="whitespace-pre-wrap text-slate-700">{latestRule.content}</p>
+                <p className="whitespace-pre-wrap text-foreground/90">{latestRule.content}</p>
                 {!reqStore.isReviewer && !reqStore.isStaff && (
                   <div className="pt-1">
                     {ownAckForLatest ? (
@@ -911,36 +911,36 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                 )}
               </div>
             ) : (
-              <p className="text-xs text-slate-500">No rules published yet.</p>
+              <p className="text-xs text-muted-foreground">No rules published yet.</p>
             )}
 
             {reqStore.isReviewer && (
-              <div className="space-y-2 border-t border-slate-200 pt-3 text-xs">
-                <div className="font-semibold text-slate-800">Publish New Immutable Version</div>
+              <div className="space-y-2 border-t border-border pt-3 text-xs">
+                <div className="font-semibold text-foreground">Publish New Immutable Version</div>
                 <input
                   value={ruleTitle}
                   onChange={(e) => setRuleTitle(e.target.value)}
                   placeholder="Rules title"
-                  className="w-full rounded border border-slate-300 px-2.5 py-1.5"
+                  className="w-full rounded border border-border px-2.5 py-1.5"
                 />
                 <input
                   type="date"
                   value={ruleEffectiveDate}
                   onChange={(e) => setRuleEffectiveDate(e.target.value)}
-                  className="w-full rounded border border-slate-300 px-2.5 py-1.5"
+                  className="w-full rounded border border-border px-2.5 py-1.5"
                 />
                 <textarea
                   rows={2}
                   value={ruleContent}
                   onChange={(e) => setRuleContent(e.target.value)}
-                  className="w-full rounded border border-slate-300 px-2.5 py-1.5"
+                  className="w-full rounded border border-border px-2.5 py-1.5"
                 />
                 <button
                   disabled={submitting}
                   onClick={() =>
                     void runAction(() => reqStore.publishRules(ruleTitle, ruleContent, ruleEffectiveDate))
                   }
-                  className="w-full rounded-lg bg-slate-900 py-2 font-semibold text-white hover:bg-slate-800"
+                  className="w-full rounded-lg bg-primary py-2 font-semibold text-primary-foreground hover:bg-primary/90"
                 >
                   Publish Rules v{(latestRule?.version ?? 0) + 1}
                 </button>
@@ -949,31 +949,31 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
           </section>
 
           {/* Announcements */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+          <section className="rounded-xl border border-border bg-card/90 p-5 space-y-3">
             <div className="flex items-center gap-2">
               <Megaphone className="h-4 w-4 text-emerald-700" />
-              <h3 className="text-sm font-bold text-slate-900">Targeted Announcements</h3>
+              <h3 className="text-sm font-bold text-foreground">Targeted Announcements</h3>
             </div>
             {reqStore.isReviewer && (
-              <div className="space-y-2 rounded-lg bg-slate-50 p-3 text-xs">
+              <div className="space-y-2 rounded-lg bg-muted/45 p-3 text-xs">
                 <input
                   value={annTitle}
                   onChange={(e) => setAnnTitle(e.target.value)}
                   placeholder="Announcement title"
-                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                  className="w-full rounded border border-border bg-card/90 px-2.5 py-1.5"
                 />
                 <textarea
                   rows={2}
                   value={annBody}
                   onChange={(e) => setAnnBody(e.target.value)}
                   placeholder="Notice message (no sensitive PII)..."
-                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                  className="w-full rounded border border-border bg-card/90 px-2.5 py-1.5"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={annAudience}
                     onChange={(e) => setAnnAudience(e.target.value as 'all' | 'room' | 'staff')}
-                    className="rounded border border-slate-300 bg-white px-2 py-1.5"
+                    className="rounded border border-border bg-card/90 px-2 py-1.5"
                   >
                     <option value="all">All Residents &amp; Staff</option>
                     <option value="room">Specific Room</option>
@@ -983,7 +983,7 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                     <select
                       value={annTargetRoomId}
                       onChange={(e) => setAnnTargetRoomId(e.target.value)}
-                      className="rounded border border-slate-300 bg-white px-2 py-1.5"
+                      className="rounded border border-border bg-card/90 px-2 py-1.5"
                     >
                       <option value="">Select room...</option>
                       {housing.rooms.map((rm) => (
@@ -997,13 +997,13 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
                     type="date"
                     value={annEffectiveDate}
                     onChange={(e) => setAnnEffectiveDate(e.target.value)}
-                    className="rounded border border-slate-300 bg-white px-2 py-1.5"
+                    className="rounded border border-border bg-card/90 px-2 py-1.5"
                   />
                   <input
                     type="date"
                     value={annExpiresDate}
                     onChange={(e) => setAnnExpiresDate(e.target.value)}
-                    className="rounded border border-slate-300 bg-white px-2 py-1.5"
+                    className="rounded border border-border bg-card/90 px-2 py-1.5"
                   />
                 </div>
                 <button
@@ -1035,18 +1035,18 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
             )}
             <div className="space-y-2">
               {visibleAnnouncements.length === 0 ? (
-                <p className="text-xs text-slate-500">No active announcements.</p>
+                <p className="text-xs text-muted-foreground">No active announcements.</p>
               ) : (
                 visibleAnnouncements.slice(0, 8).map((a) => (
-                  <div key={a.id} className="rounded-lg border border-slate-200 p-3 text-xs space-y-1">
+                  <div key={a.id} className="rounded-lg border border-border p-3 text-xs space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">{a.title}</span>
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase text-slate-600">
+                      <span className="font-bold text-foreground">{a.title}</span>
+                      <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground">
                         {a.audience === 'room' ? `Rm ${a.targetRoomNumber}` : a.audience}
                       </span>
                     </div>
-                    <p className="text-slate-700">{a.body}</p>
-                    <div className="text-[10px] text-slate-400">
+                    <p className="text-foreground/90">{a.body}</p>
+                    <div className="text-[10px] text-muted-foreground">
                       {a.effectiveDate} → {a.expiresDate}
                     </div>
                   </div>
@@ -1056,25 +1056,25 @@ export const Phase6RequestsConsole: React.FC<Phase6RequestsConsoleProps> = ({
           </section>
 
           {/* Durable Inbox */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+          <section className="rounded-xl border border-border bg-card/90 p-5 space-y-3">
             <div className="flex items-center gap-2">
-              <Bell className="h-4 w-4 text-indigo-700" />
-              <h3 className="text-sm font-bold text-slate-900">Durable Notification Inbox</h3>
+              <Bell className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <h3 className="text-sm font-bold text-foreground">Durable Notification Inbox</h3>
             </div>
             {reqStore.notifications.length === 0 ? (
-              <p className="text-xs text-slate-500">Inbox is empty.</p>
+              <p className="text-xs text-muted-foreground">Inbox is empty.</p>
             ) : (
               <div className="space-y-2 max-h-60 overflow-y-auto">
                 {reqStore.notifications.map((n) => (
                   <div
                     key={n.id}
                     className={`flex items-center justify-between gap-2 rounded-lg border p-2.5 text-xs ${
-                      n.read ? 'border-slate-200 bg-white text-slate-500' : 'border-indigo-200 bg-indigo-50/50 text-slate-900'
+                      n.read ? 'border-border bg-card/90 text-muted-foreground' : 'border-indigo-200 bg-indigo-500/10 text-foreground'
                     }`}
                   >
                     <div>
                       <div className="font-semibold">{n.title}</div>
-                      <div className="text-[10px] uppercase text-slate-400">{n.type}</div>
+                      <div className="text-[10px] uppercase text-muted-foreground">{n.type}</div>
                     </div>
                     {!n.read && (
                       <button

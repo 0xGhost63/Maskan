@@ -167,12 +167,12 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
   // 1. Auth Gate
   if (!fb.authReady || !fb.user) {
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-4">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card/90 p-8 text-center space-y-4">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700">
           <Wallet className="h-6 w-6" />
         </div>
-        <h2 className="text-lg font-bold text-slate-900">Staff, Payroll &amp; Finance Dashboard</h2>
-        <p className="text-sm text-slate-600">
+        <h2 className="text-lg font-bold text-foreground">Staff, Payroll &amp; Finance Dashboard</h2>
+        <p className="text-sm text-muted-foreground">
           Sign in with your verified Google account to manage hostel staff, monthly payroll runs, operating
           expenses, accrual vs. cash reporting, and scoped platform support grants.
         </p>
@@ -189,12 +189,12 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
   // 2. No Hostel Gate (allow F15 platform admin panel if platform admin)
   if (!fb.activeHostel && !fb.isPlatformAdmin) {
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-amber-50/70 p-7 space-y-4">
-        <div className="flex items-center gap-2 text-amber-900 font-bold text-base">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-amber-500/10 p-7 space-y-4">
+        <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-bold text-base">
           <AlertTriangle className="h-5 w-5 text-amber-700" />
           No Hostel Selected Yet
         </div>
-        <p className="text-sm text-amber-900/80">
+        <p className="text-sm text-amber-700 dark:text-amber-300/80">
           Provision a hostel or redeem an invite in Hostel Setup before opening Staff &amp; Finance.
         </p>
         <button
@@ -211,12 +211,12 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
   if (fb.activeHostel && !finance.isFinance && !fb.isPlatformAdmin) {
     if (fb.ownMemberStatus !== 'active') {
       return (
-        <div className="mx-auto max-w-2xl rounded-2xl border border-amber-300 bg-amber-50 p-7 space-y-4">
-          <div className="flex items-center gap-2 text-amber-900 font-bold text-base">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-amber-300 bg-amber-500/10 p-7 space-y-4">
+          <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-bold text-base">
             <ShieldAlert className="h-5 w-5 text-amber-700" />
             Staff &amp; Finance Locked
           </div>
-          <p className="text-sm text-amber-900/85">
+          <p className="text-sm text-amber-700 dark:text-amber-300/85">
             Active membership required. Complete resident onboarding or ask the hostel owner for role assignment.
           </p>
           <button
@@ -231,42 +231,42 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
 
     return (
       <div className="space-y-6">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-base font-bold text-slate-900">
+        <div className="rounded-xl border border-border bg-card/90 p-5">
+          <h2 className="text-base font-bold text-foreground">
             My Staff Profile &amp; Payslips ({fb.activeHostel.name})
           </h2>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             Scoped staff access: you can only view your own salary schedule and payslips. Other employees&apos;
             salaries and hostel finance ledgers are denied by Firestore Rules.
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900">My Payslips ({finance.payrollRuns.length})</h3>
+        <div className="rounded-xl border border-border bg-card/90 p-5 space-y-3">
+          <h3 className="text-sm font-bold text-foreground">My Payslips ({finance.payrollRuns.length})</h3>
           {finance.payrollRuns.length === 0 ? (
-            <p className="text-xs text-slate-500">No payslips issued for your linked UID yet.</p>
+            <p className="text-xs text-muted-foreground">No payslips issued for your linked UID yet.</p>
           ) : (
             <div className="space-y-2">
               {finance.payrollRuns.map((pr) => (
                 <div
                   key={pr.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-xs"
                 >
                   <div>
-                    <div className="font-bold text-slate-900">
+                    <div className="font-bold text-foreground">
                       Period {pr.period} · {pr.jobRole}
                     </div>
                     {pr.payoutRef && (
-                      <div className="text-slate-500">
+                      <div className="text-muted-foreground">
                         Payout Ref: <code>{pr.payoutRef}</code> ({pr.payoutMethod})
                       </div>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-slate-900">
+                    <span className="font-mono font-bold text-foreground">
                       {formatPkrFromMinor(pr.salaryMinor)}
                     </span>
-                    <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+                    <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
                       {pr.state}
                     </span>
                   </div>
@@ -285,17 +285,17 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
       {fb.activeHostel && finance.isFinance && (
         <>
           {/* Header */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card/90 p-5">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-bold uppercase text-emerald-800">
+                <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
                   Staff &amp; Finance
                 </span>
-                <h2 className="text-base font-bold text-slate-900">
-                  {fb.activeHostel.name} — Staff, Payroll &amp; Finance Dashboard
+                <h2 className="text-base font-bold text-foreground">
+                  {fb.activeHostel.name}: Staff, Payroll &amp; Finance Dashboard
                 </h2>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Ledger-backed Accrual Profit vs. Cash Flow, 1-per-employee-period payroll, operating expenses,
                 register reconciliation, and formula-safe CSV export.
               </p>
@@ -305,7 +305,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
               <select
                 value={reportPeriod}
                 onChange={(e) => setReportPeriod(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium"
+                className="rounded-lg border border-border bg-card/90 px-2.5 py-1.5 text-xs font-medium"
               >
                 <option value="all">All Periods</option>
                 <option value={payrollPeriod}>{payrollPeriod}</option>
@@ -313,14 +313,14 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
               <button
                 disabled={submitting}
                 onClick={() => void handleCsvDownload()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card/90 px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted/45"
               >
                 <Download className="h-3.5 w-3.5" /> Export Scoped CSV
               </button>
               <button
                 onClick={() => void finance.loadPhase7Data()}
                 disabled={finance.loadingPhase7}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground/90 hover:bg-muted/45"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${finance.loadingPhase7 ? 'animate-spin' : ''}`} />
               </button>
@@ -330,35 +330,35 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
           {/* Accrual vs Cash Dashboard */}
           <div className="grid gap-4 lg:grid-cols-3">
             {/* Accrual Basis Card */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2.5">
+            <div className="rounded-xl border border-border bg-card/90 p-5 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+                <span className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
                   Accrual Operating Basis
                 </span>
                 <Scale className="h-4 w-4 text-emerald-700" />
               </div>
               <div className="space-y-1 text-xs">
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-muted-foreground">
                   <span>Rent + Mess + Fines + Recovery</span>
-                  <span className="font-mono font-semibold text-slate-900">
+                  <span className="font-mono font-semibold text-foreground">
                     {formatPkrFromMinor(metrics.accrualRevenueMinor)}
                   </span>
                 </div>
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-muted-foreground">
                   <span>Salary Expense (Approved)</span>
                   <span className="font-mono text-rose-700">
                     -{formatPkrFromMinor(metrics.salaryExpenseMinor)}
                   </span>
                 </div>
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-muted-foreground">
                   <span>Operating Expenses</span>
                   <span className="font-mono text-rose-700">
                     -{formatPkrFromMinor(metrics.operatingExpenseMinor)}
                   </span>
                 </div>
               </div>
-              <div className="border-t border-slate-200 pt-2 flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-900">Accrual Operating Profit</span>
+              <div className="border-t border-border pt-2 flex items-center justify-between">
+                <span className="text-xs font-bold text-foreground">Accrual Operating Profit</span>
                 <span
                   className={`font-mono text-lg font-bold tabular-nums ${
                     metrics.operatingProfitMinor >= 0 ? 'text-emerald-700' : 'text-rose-700'
@@ -370,72 +370,72 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
             </div>
 
             {/* Cash Basis Card */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2.5">
+            <div className="rounded-xl border border-border bg-card/90 p-5 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wide text-sky-800">
+                <span className="text-xs font-bold uppercase tracking-wide text-sky-700 dark:text-sky-300">
                   Cash Flow Basis (Not Profit)
                 </span>
                 <Banknote className="h-4 w-4 text-sky-700" />
               </div>
               <div className="space-y-1 text-xs">
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-muted-foreground">
                   <span>Total Cash Inflow (Receipts + Deposits)</span>
                   <span className="font-mono font-semibold text-emerald-700">
                     +{formatPkrFromMinor(metrics.cashInflowMinor)}
                   </span>
                 </div>
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-muted-foreground">
                   <span>Cash Outflow (Payroll + Exp + Refunds)</span>
                   <span className="font-mono text-rose-700">
                     -{formatPkrFromMinor(metrics.cashOutflowMinor)}
                   </span>
                 </div>
-                <div className="flex justify-between text-slate-500">
+                <div className="flex justify-between text-muted-foreground">
                   <span>Occupied Beds</span>
                   <span className="font-mono">
                     {occupiedBedCount} / {housing.beds.length}
                   </span>
                 </div>
               </div>
-              <div className="border-t border-slate-200 pt-2 flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-900">Cash Net Flow</span>
-                <span className="font-mono text-lg font-bold text-sky-800 tabular-nums">
+              <div className="border-t border-border pt-2 flex items-center justify-between">
+                <span className="text-xs font-bold text-foreground">Cash Net Flow</span>
+                <span className="font-mono text-lg font-bold text-sky-700 dark:text-sky-300 tabular-nums">
                   {formatPkrFromMinor(metrics.cashNetFlowMinor)}
                 </span>
               </div>
             </div>
 
             {/* Balance Sheet & Register Reconciliation */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2.5">
+            <div className="rounded-xl border border-border bg-card/90 p-5 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wide text-indigo-800">
+                <span className="text-xs font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-400 dark:text-indigo-300">
                   Liabilities &amp; Reconciliation
                 </span>
-                <FileSpreadsheet className="h-4 w-4 text-indigo-700" />
+                <FileSpreadsheet className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
               </div>
               <div className="space-y-1 text-xs">
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-muted-foreground">
                   <span>Accounts Receivable</span>
                   <span className="font-mono font-semibold">{formatPkrFromMinor(metrics.receivableMinor)}</span>
                 </div>
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-muted-foreground">
                   <span>Payroll Payable (Unpaid Approved)</span>
                   <span className="font-mono font-semibold">
                     {formatPkrFromMinor(metrics.payrollPayableMinor)}
                   </span>
                 </div>
-                <div className="flex justify-between text-indigo-800 font-semibold">
+                <div className="flex justify-between text-indigo-600 dark:text-indigo-400 dark:text-indigo-300 font-semibold">
                   <span>Deposit Liability (Excluded from Profit)</span>
                   <span className="font-mono">{formatPkrFromMinor(metrics.depositLiabilityMinor)}</span>
                 </div>
               </div>
-              <div className="border-t border-slate-200 pt-2 flex items-center gap-2 text-xs">
+              <div className="border-t border-border pt-2 flex items-center gap-2 text-xs">
                 <input
                   type="number"
                   value={registerCashPkr}
                   onChange={(e) => setRegisterCashPkr(e.target.value)}
                   placeholder={`Register PKR (${Math.round(metrics.cashNetFlowMinor / 100)})`}
-                  className="flex-1 rounded border border-slate-300 px-2 py-1"
+                  className="flex-1 rounded border border-border px-2 py-1"
                 />
                 <button
                   disabled={submitting}
@@ -449,7 +449,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                       ),
                     )
                   }
-                  className="rounded bg-slate-900 px-2.5 py-1 font-semibold text-white"
+                  className="rounded bg-primary px-2.5 py-1 font-semibold text-primary-foreground"
                 >
                   Reconcile
                 </button>
@@ -471,18 +471,18 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
           {/* Staff Management + Payroll Runs */}
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Staff Roster */}
-            <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+            <section className="rounded-xl border border-border bg-card/90 p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Briefcase className="h-4 w-4 text-emerald-700" />
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-sm font-bold text-foreground">
                     Staff Directory &amp; Restricted Identity ({finance.staffList.length})
                   </h3>
                 </div>
                 {finance.isOwnerOrReviewer && (
                   <button
                     onClick={() => setShowStaffForm((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+                    className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
                   >
                     <Plus className="h-3.5 w-3.5" /> Add Staff
                   </button>
@@ -490,17 +490,17 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
               </div>
 
               {showStaffForm && finance.isOwnerOrReviewer && (
-                <div className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-2 text-xs">
+                <div className="grid gap-2 rounded-lg bg-muted/45 p-3 sm:grid-cols-2 text-xs">
                   <input
                     value={stName}
                     onChange={(e) => setStName(e.target.value)}
                     placeholder="Full Name"
-                    className="rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                    className="rounded border border-border bg-card/90 px-2.5 py-1.5"
                   />
                   <select
                     value={stRole}
                     onChange={(e) => setStRole(e.target.value as StaffJobRole)}
-                    className="rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                    className="rounded border border-border bg-card/90 px-2.5 py-1.5"
                   >
                     {JOB_ROLES.map((r) => (
                       <option key={r} value={r}>
@@ -513,12 +513,12 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                     value={stSalaryPkr}
                     onChange={(e) => setStSalaryPkr(e.target.value)}
                     placeholder="Monthly Salary (PKR)"
-                    className="rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                    className="rounded border border-border bg-card/90 px-2.5 py-1.5"
                   />
                   <select
                     value={stSchedule}
                     onChange={(e) => setStSchedule(e.target.value as 'monthly' | 'biweekly')}
-                    className="rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                    className="rounded border border-border bg-card/90 px-2.5 py-1.5"
                   >
                     <option value="monthly">Monthly Schedule</option>
                     <option value="biweekly">Biweekly Schedule</option>
@@ -527,25 +527,25 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                     value={stPhone}
                     onChange={(e) => setStPhone(e.target.value)}
                     placeholder="Private Phone"
-                    className="rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                    className="rounded border border-border bg-card/90 px-2.5 py-1.5"
                   />
                   <input
                     value={stCnic}
                     onChange={(e) => setStCnic(e.target.value)}
                     placeholder="Private Masked CNIC"
-                    className="rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                    className="rounded border border-border bg-card/90 px-2.5 py-1.5"
                   />
                   <input
                     value={stIban}
                     onChange={(e) => setStIban(e.target.value)}
                     placeholder="Private Masked Bank/Wallet (optional)"
-                    className="rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                    className="rounded border border-border bg-card/90 px-2.5 py-1.5"
                   />
                   <input
                     value={stUid}
                     onChange={(e) => setStUid(e.target.value)}
                     placeholder="Linked Auth UID (optional)"
-                    className="rounded border border-slate-300 bg-white px-2.5 py-1.5 font-mono"
+                    className="rounded border border-border bg-card/90 px-2.5 py-1.5 font-mono"
                   />
                   <button
                     disabled={submitting}
@@ -579,7 +579,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
               )}
 
               {finance.staffList.length === 0 ? (
-                <p className="text-xs text-slate-500">No staff employees added yet.</p>
+                <p className="text-xs text-muted-foreground">No staff employees added yet.</p>
               ) : (
                 <div className="space-y-2">
                   {finance.staffList.map((st) => {
@@ -587,25 +587,25 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                     return (
                       <div
                         key={st.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-xs"
                       >
                         <div>
-                          <div className="font-bold text-slate-900">
+                          <div className="font-bold text-foreground">
                             {st.displayName}{' '}
-                            <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase text-slate-600">
+                            <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground">
                               {st.jobRole.replace('_', ' ')}
                             </span>
                           </div>
-                          <div className="text-slate-600 font-mono">
+                          <div className="text-muted-foreground font-mono">
                             Salary: {formatPkrFromMinor(st.salaryMinor)} ({st.schedule}) · Start {st.startDate}
                             {st.endDate ? ` · Ended ${st.endDate}` : ''}
                           </div>
                           {priv ? (
-                            <div className="text-[11px] text-slate-500">
+                            <div className="text-[11px] text-muted-foreground">
                               Private: {priv.phone} · CNIC {priv.cnicMasked}
                             </div>
                           ) : (
-                            <div className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                            <div className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                               <Lock className="h-3 w-3" /> Private contact restricted to owner/manager
                             </div>
                           )}
@@ -614,8 +614,8 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                           <span
                             className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                               st.status === 'active'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-rose-100 text-rose-800'
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                             }`}
                           >
                             {st.status}
@@ -624,7 +624,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                             <button
                               disabled={submitting}
                               onClick={() => void runAction(() => finance.terminateStaff(st.id))}
-                              className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2 py-1 font-semibold text-rose-800 hover:bg-rose-100"
+                              className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-500/10 px-2 py-1 font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/15"
                             >
                               <UserX className="h-3 w-3" /> Terminate
                             </button>
@@ -638,9 +638,9 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
             </section>
 
             {/* Payroll Runs & Manual Payouts */}
-            <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+            <section className="rounded-xl border border-border bg-card/90 p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-sm font-bold text-foreground">
                   Payroll Obligations (1 per Employee-Period)
                 </h3>
                 <div className="flex items-center gap-2">
@@ -648,7 +648,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                     type="month"
                     value={payrollPeriod}
                     onChange={(e) => setPayrollPeriod(e.target.value)}
-                    className="rounded border border-slate-300 px-2 py-1 text-xs"
+                    className="rounded border border-border px-2 py-1 text-xs"
                   />
                   <button
                     disabled={submitting}
@@ -661,32 +661,32 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
               </div>
 
               {finance.payrollRuns.length === 0 ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   No payroll runs generated yet. Add active staff and click <strong>Create Payroll Run</strong>.
                 </p>
               ) : (
                 <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
                   {finance.payrollRuns.map((pr) => (
-                    <div key={pr.id} className="rounded-lg border border-slate-200 p-3 text-xs space-y-2">
+                    <div key={pr.id} className="rounded-lg border border-border p-3 text-xs space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-900">
+                        <span className="font-bold text-foreground">
                           {pr.staffName} · {pr.period}
                         </span>
                         <span
                           className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                             pr.state === 'paid'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                               : pr.state === 'approved'
-                                ? 'bg-sky-100 text-sky-800'
+                                ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
                                 : pr.state === 'rejected'
-                                  ? 'bg-rose-100 text-rose-800'
-                                  : 'bg-amber-100 text-amber-800'
+                                  ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                  : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                           }`}
                         >
                           {pr.state}
                         </span>
                       </div>
-                      <div className="text-slate-600 font-mono">
+                      <div className="text-muted-foreground font-mono">
                         {formatPkrFromMinor(pr.salaryMinor)} · {pr.jobRole}
                         {pr.payoutRef && ` · Paid Ref: ${pr.payoutRef}`}
                       </div>
@@ -707,7 +707,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                                 finance.approvePayroll(pr.id, 'rejected', 'Rejected by owner'),
                               )
                             }
-                            className="rounded border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-800"
+                            className="rounded border border-rose-200 bg-rose-500/10 px-2.5 py-1 font-semibold text-rose-700 dark:text-rose-300"
                           >
                             Reject
                           </button>
@@ -723,7 +723,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                                 onChange={(e) =>
                                   setPayoutMethod(e.target.value as 'cash' | 'bank_transfer_manual')
                                 }
-                                className="rounded border border-slate-300 px-2 py-1"
+                                className="rounded border border-border px-2 py-1"
                               >
                                 <option value="cash">Cash</option>
                                 <option value="bank_transfer_manual">Manual Bank Transfer</option>
@@ -732,7 +732,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                                 value={payoutRef}
                                 onChange={(e) => setPayoutRef(e.target.value)}
                                 placeholder="Unique Payout Ref (e.g. SAL-DEC-01)"
-                                className="flex-1 rounded border border-slate-300 px-2 py-1"
+                                className="flex-1 rounded border border-border px-2 py-1"
                               />
                               <button
                                 disabled={submitting}
@@ -745,7 +745,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                                     },
                                   )
                                 }
-                                className="rounded bg-slate-900 px-2.5 py-1 font-semibold text-white"
+                                className="rounded bg-primary px-2.5 py-1 font-semibold text-primary-foreground"
                               >
                                 Confirm Payout
                               </button>
@@ -756,7 +756,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                                 setPayoutTargetId(pr.id);
                                 setPayoutRef(`SAL-${pr.period}-${pr.staffId.slice(-4).toUpperCase()}`);
                               }}
-                              className="rounded bg-slate-900 px-2.5 py-1 font-semibold text-white"
+                              className="rounded bg-primary px-2.5 py-1 font-semibold text-primary-foreground"
                             >
                               Record Manual Payout
                             </button>
@@ -771,19 +771,19 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
           </div>
 
           {/* Operating Expenses & Reversals */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+          <section className="rounded-xl border border-border bg-card/90 p-5 space-y-4">
             <div className="flex items-center gap-2">
               <ReceiptText className="h-4 w-4 text-emerald-700" />
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-sm font-bold text-foreground">
                 Operating Expenses &amp; Compensating Reversals ({finance.expenses.length})
               </h3>
             </div>
 
-            <div className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-6 text-xs">
+            <div className="grid gap-2 rounded-lg bg-muted/45 p-3 sm:grid-cols-2 lg:grid-cols-6 text-xs">
               <select
                 value={expCat}
                 onChange={(e) => setExpCat(e.target.value as ExpenseCategory)}
-                className="rounded border border-slate-300 bg-white px-2.5 py-2"
+                className="rounded border border-border bg-card/90 px-2.5 py-2"
               >
                 {EXPENSE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -795,38 +795,38 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                 value={expVendor}
                 onChange={(e) => setExpVendor(e.target.value)}
                 placeholder="Vendor (e.g. LESCO)"
-                className="rounded border border-slate-300 bg-white px-2.5 py-2"
+                className="rounded border border-border bg-card/90 px-2.5 py-2"
               />
               <input
                 value={expDesc}
                 onChange={(e) => setExpDesc(e.target.value)}
                 placeholder="Description"
-                className="rounded border border-slate-300 bg-white px-2.5 py-2"
+                className="rounded border border-border bg-card/90 px-2.5 py-2"
               />
               <input
                 type="number"
                 value={expAmountPkr}
                 onChange={(e) => setExpAmountPkr(e.target.value)}
                 placeholder="Amount (PKR)"
-                className="rounded border border-slate-300 bg-white px-2.5 py-2"
+                className="rounded border border-border bg-card/90 px-2.5 py-2"
               />
               <input
                 value={expRef}
                 onChange={(e) => setExpRef(e.target.value)}
                 placeholder="Unique Bill Ref"
-                className="rounded border border-slate-300 bg-white px-2.5 py-2"
+                className="rounded border border-border bg-card/90 px-2.5 py-2"
               />
               <input
                 type="date"
                 value={expDate}
                 onChange={(e) => setExpDate(e.target.value)}
-                className="rounded border border-slate-300 bg-white px-2.5 py-2"
+                className="rounded border border-border bg-card/90 px-2.5 py-2"
               />
               <input
                 value={expProof}
                 onChange={(e) => setExpProof(e.target.value)}
                 placeholder="Proof / Voucher note"
-                className="rounded border border-slate-300 bg-white px-2.5 py-2 sm:col-span-2 lg:col-span-4"
+                className="rounded border border-border bg-card/90 px-2.5 py-2 sm:col-span-2 lg:col-span-4"
               />
               <button
                 disabled={submitting}
@@ -850,7 +850,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                     },
                   )
                 }
-                className="rounded-lg bg-slate-900 px-3 py-2 font-semibold text-white hover:bg-slate-800"
+                className="rounded-lg bg-primary px-3 py-2 font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 Record Expense
               </button>
@@ -861,16 +861,16 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                 {finance.expenses.map((exp) => (
                   <div
                     key={exp.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-xs"
                   >
                     <div>
-                      <div className="font-bold text-slate-900">
-                        {exp.vendor} — {exp.description}{' '}
-                        <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase text-slate-600">
+                      <div className="font-bold text-foreground">
+                        {exp.vendor}: {exp.description}{' '}
+                        <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground">
                           {exp.category}
                         </span>
                       </div>
-                      <div className="text-slate-500 font-mono">
+                      <div className="text-muted-foreground font-mono">
                         {exp.incurredDate} · Ref: {exp.referenceKey}
                       </div>
                       {exp.reversalReason && (
@@ -878,14 +878,14 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-slate-900">
+                      <span className="font-mono font-bold text-foreground">
                         {formatPkrFromMinor(exp.amountMinor)}
                       </span>
                       <span
                         className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                           exp.state === 'approved'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-rose-100 text-rose-800'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                         }`}
                       >
                         {exp.state}
@@ -898,7 +898,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                                 value={revReason}
                                 onChange={(e) => setRevReason(e.target.value)}
                                 placeholder="Reason"
-                                className="rounded border border-slate-300 px-2 py-1"
+                                className="rounded border border-border px-2 py-1"
                               />
                               <button
                                 disabled={submitting}
@@ -919,7 +919,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                                 setRevTargetId(exp.id);
                                 setRevReason('');
                               }}
-                              className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2 py-1 font-semibold text-rose-800"
+                              className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-500/10 px-2 py-1 font-semibold text-rose-700 dark:text-rose-300"
                             >
                               <RotateCcw className="h-3 w-3" /> Reverse
                             </button>
@@ -937,15 +937,15 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
 
       {/* Phase 7 Operational Extension (F15): Platform Ops Control Plane */}
       {fb.isPlatformAdmin && (
-        <section className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-5 space-y-4">
+        <section className="rounded-xl border border-indigo-200 bg-indigo-500/10 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Terminal className="h-4 w-4 text-indigo-700" />
+              <Terminal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
               <h3 className="text-sm font-bold text-indigo-950">
                 Platform Operations &amp; Support Grants
               </h3>
             </div>
-            <span className="font-mono text-xs text-indigo-700">
+            <span className="font-mono text-xs text-indigo-600 dark:text-indigo-400">
               {fb.allPlatformHostels.length} tenant(s) · {fb.platformAudit.length} platform audit event(s)
             </span>
           </div>
@@ -959,19 +959,19 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
               value={grantHostelId || fb.activeHostel?.id || ''}
               onChange={(e) => setGrantHostelId(e.target.value)}
               placeholder="Target Hostel ID"
-              className="rounded border border-indigo-200 bg-white px-2.5 py-1.5 font-mono"
+              className="rounded border border-indigo-200 bg-card/90 px-2.5 py-1.5 font-mono"
             />
             <input
               value={grantCaseId}
               onChange={(e) => setGrantCaseId(e.target.value)}
               placeholder="Support Case ID"
-              className="rounded border border-indigo-200 bg-white px-2.5 py-1.5 font-mono"
+              className="rounded border border-indigo-200 bg-card/90 px-2.5 py-1.5 font-mono"
             />
             <input
               value={grantPurpose}
               onChange={(e) => setGrantPurpose(e.target.value)}
               placeholder="Scoped diagnostic purpose"
-              className="rounded border border-indigo-200 bg-white px-2.5 py-1.5"
+              className="rounded border border-indigo-200 bg-card/90 px-2.5 py-1.5"
             />
             <button
               disabled={submitting}
@@ -997,16 +997,16 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
               {finance.platformGrants.map((g) => (
                 <div
                   key={g.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-white p-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-card/90 p-3 text-xs"
                 >
                   <div>
-                    <div className="font-bold text-slate-900">
+                    <div className="font-bold text-foreground">
                       {g.caseId} · Hostel <code>{g.targetHostelId}</code>
                     </div>
-                    <div className="text-slate-600">{g.purpose}</div>
+                    <div className="text-muted-foreground">{g.purpose}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded bg-indigo-100 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-800">
+                    <span className="rounded bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-600 dark:text-indigo-400 dark:text-indigo-300">
                       {g.status}
                     </span>
                     {g.status === 'pending_approval' && (
@@ -1022,7 +1022,7 @@ export const Phase7FinanceConsole: React.FC<Phase7FinanceConsoleProps> = ({
                       <button
                         disabled={submitting}
                         onClick={() => void runAction(() => finance.approveOrRevokeGrant(g.id, 'revoked'))}
-                        className="rounded border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-800"
+                        className="rounded border border-rose-200 bg-rose-500/10 px-2.5 py-1 font-semibold text-rose-700 dark:text-rose-300"
                       >
                         Revoke
                       </button>

@@ -7,7 +7,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 
-const PROJECT_ID = 'gen-lang-client-0536677432';
+const PROJECT_ID = 'maskan-pk';
 let testEnv;
 
 before(async () => {
