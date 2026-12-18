@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/banner.svg" alt="Maskan — Modern Hostel Operations & Resident Experience" width="100%" />
+<img src=".github/assets/banner.svg" alt="Maskan - Modern Hostel Operations and Resident Experience" width="100%" />
 
 <br />
 <br />
@@ -10,48 +10,6 @@
 [![Status](https://img.shields.io/badge/Status-Active-22C55E?style=for-the-badge)](https://github.com/0xGhost63/Maskan)
 [![Demo Ready](https://img.shields.io/badge/Interactive_Demo-Built_In-6366F1?style=for-the-badge)](https://github.com/0xGhost63/Maskan)
 
-<h3>Welcome to Maskan — calm, organized hostel living in one place.</h3>
-
-<p>
-  Maskan brings together everything a hostel community needs: smooth student onboarding, room and bed tracking, rent &amp; deposit clarity, daily mess management, resident requests, and an interactive 3D floor view — wrapped in a clean, approachable workspace for <strong>Owners</strong>, <strong>Students</strong>, and <strong>Operators</strong>.
-</p>
-
-[Highlights](#-what-maskan-helps-you-do) ·
-[Tech Stickers](#-tech-stack-stickers) ·
-[Quick Start](#-quick-start) ·
-[Tips & Cautions](#-tips--cautions) ·
-[Scripts](#-available-scripts)
-
-</div>
-
----
-
-## ✨ What Maskan Helps You Do
-
-Maskan is designed to take the guesswork and spreadsheets out of running or living in a hostel:
-
-| Experience | What's Included |
-| :--- | :--- |
-| 🏠 **Resident Onboarding** | Fast student profiles with guardian details, institute info, CNIC formatting, and roommate directories. |
-| 🛏️ **Rooms & Bed Tracking** | Clear floor-by-floor occupancy views so managers always know which rooms and beds are available. |
-| 💳 **Rent, Receipts & Deposits** | Monthly invoices in PKR, downloadable receipts, separate security deposit tracking, and Safepay checkout support. |
-| 🍽️ **Mess & Daily Dining** | Monthly meal plans, daily meal ordering, and easy pass verification for dining halls. |
-| 🛠️ **Requests & Announcements** | Residents can submit maintenance or leave requests and read hostel notices in one place. |
-| 🧊 **Interactive 3D Hostel View** | Explore building floors and spot room updates visually in an interactive 3D viewport. |
-| 💼 **Staff & Hostel Expenses** | Keep track of staff payroll periods, day-to-day hostel expenses, and clean CSV exports. |
-| 🎮 **Instant Role Sandbox** | Try out the **Owner**, **Student**, and **Developer** views right away without creating an account first. |
-
-> [!TIP]
-> **Want to explore before setting up any keys?**
-> Launch the app locally and open the built-in **Interactive Demo** directly from the landing page! You can switch between Owner, Student, and Developer perspectives with pre-loaded sample data.
-
----
-
-## 🏷️ Tech Stack Stickers
-
-<div align="center">
-
-#### 🎨 Frontend, Styling & 3D Experience
 ![React](https://img.shields.io/badge/React_18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript_5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite_6-646CFF?style=for-the-badge&logo=vite&logoColor=white)
@@ -61,21 +19,15 @@ Maskan is designed to take the guesswork and spreadsheets out of running or livi
 ![Lucide Icons](https://img.shields.io/badge/Lucide_Icons-F56565?style=for-the-badge&logo=lucide&logoColor=white)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
-
-#### ☁️ Cloud, Data & Authentication
 ![Firebase](https://img.shields.io/badge/Firebase-DD2C00?style=for-the-badge&logo=firebase&logoColor=white)
 ![Cloud Firestore](https://img.shields.io/badge/Cloud_Firestore-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
 ![Google Auth](https://img.shields.io/badge/Google_Sign--In-4285F4?style=for-the-badge&logo=google&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
-
-#### 💸 Payments & Deployment
 ![Safepay Pakistan](https://img.shields.io/badge/Safepay_Pakistan-00B386?style=for-the-badge)
 ![JazzCash](https://img.shields.io/badge/JazzCash-D71920?style=for-the-badge)
 ![Easypaisa](https://img.shields.io/badge/Easypaisa-00A651?style=for-the-badge)
 ![Raast](https://img.shields.io/badge/Raast_Instant-0B5ED7?style=for-the-badge)
 ![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
-
-#### 🧪 Quality, Tooling & Workflow
 ![ESLint](https://img.shields.io/badge/ESLint-4B32C3?style=for-the-badge&logo=eslint&logoColor=white)
 ![Node Test Runner](https://img.shields.io/badge/Node_Test_Runner-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/ESM-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
@@ -83,11 +35,43 @@ Maskan is designed to take the guesswork and spreadsheets out of running or livi
 ![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
 ![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)
 
+<h3>Welcome to Maskan — calm, organized hostel living in one place.</h3>
+
+<p>
+  Maskan brings together everything a hostel community needs: smooth student onboarding, room and bed tracking, rent &amp; deposit clarity, daily mess management, resident requests, and an interactive 3D floor view — wrapped in a clean, approachable workspace for <strong>Owners</strong>, <strong>Students</strong>, and <strong>Operators</strong>.
+</p>
+
+[Highlights](#what-maskan-helps-you-do) ·
+[Quick Start](#quick-start) ·
+[Tips & Cautions](#tips--cautions) ·
+[Scripts](#available-scripts)
+
 </div>
 
 ---
 
-## 🚀 Quick Start
+## What Maskan Helps You Do
+
+Maskan is designed to take the guesswork and spreadsheets out of running or living in a hostel:
+
+| Experience | What's Included |
+| :--- | :--- |
+| **Resident Onboarding** | Fast student profiles with guardian details, institute info, CNIC formatting, and roommate directories. |
+| **Rooms & Bed Tracking** | Clear floor-by-floor occupancy views so managers always know which rooms and beds are available. |
+| **Rent, Receipts & Deposits** | Monthly invoices in PKR, downloadable receipts, separate security deposit tracking, and Safepay checkout support. |
+| **Mess & Daily Dining** | Monthly meal plans, daily meal ordering, and easy pass verification for dining halls. |
+| **Requests & Announcements** | Residents can submit maintenance or leave requests and read hostel notices in one place. |
+| **Interactive 3D Hostel View** | Explore building floors and spot room updates visually in an interactive 3D viewport. |
+| **Staff & Hostel Expenses** | Keep track of staff payroll periods, day-to-day hostel expenses, and clean CSV exports. |
+| **Instant Role Sandbox** | Try out the **Owner**, **Student**, and **Developer** views right away without creating an account first. |
+
+> [!TIP]
+> **Want to explore before setting up any keys?**
+> Launch the app locally and open the built-in **Interactive Demo** directly from the landing page. You can switch between Owner, Student, and Developer perspectives with pre-loaded sample data.
+
+---
+
+## Quick Start
 
 Get Maskan running on your machine in just a couple of minutes.
 
@@ -126,14 +110,14 @@ SAFEPAY_ENVIRONMENT=sandbox
 npm run dev
 ```
 
-Open **`http://localhost:3000`** in your browser and start exploring! 🎉
+Open **`http://localhost:3000`** in your browser and start exploring.
 
 > [!NOTE]
 > Running on another device on your local Wi-Fi? `npm run dev` binds to `0.0.0.0:3000`, so you can preview it from phones or tablets on the same network too.
 
 ---
 
-## 🛡️ Tips & Cautions
+## Tips & Cautions
 
 Please keep these helpful guidelines in mind when customizing or deploying Maskan:
 
@@ -159,7 +143,7 @@ Please keep these helpful guidelines in mind when customizing or deploying Maska
 
 ---
 
-## 🧰 Available Scripts
+## Available Scripts
 
 | Command | Purpose |
 | :--- | :--- |
@@ -172,9 +156,9 @@ Please keep these helpful guidelines in mind when customizing or deploying Maska
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
-Contributions, bug reports, and UI/UX polish ideas are always welcome!
+Contributions, bug reports, and UI/UX polish ideas are always welcome.
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feat/your-feature`)
@@ -183,7 +167,7 @@ Contributions, bug reports, and UI/UX polish ideas are always welcome!
 
 ---
 
-## 📄 License
+## License
 
 Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for full details.
 
@@ -191,6 +175,6 @@ Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for full details
 
 <div align="center">
 
-<img src=".github/assets/footer-banner.svg" alt="Maskan — Built for comfortable hostel living" width="100%" />
+<img src=".github/assets/footer-banner.svg" alt="Maskan - Built for comfortable hostel living" width="100%" />
 
 </div>
