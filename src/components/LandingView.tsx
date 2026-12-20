@@ -179,30 +179,6 @@ export const LandingView: React.FC<LandingViewProps> = ({
           <div className="hidden items-center gap-2 md:flex">
             <LiquidButton
               variant="outline"
-              size="sm"
-              onClick={() => onEnterDemo('owner')}
-              className="px-3 text-xs font-semibold text-foreground"
-            >
-              Admin
-            </LiquidButton>
-            <LiquidButton
-              variant="outline"
-              size="sm"
-              onClick={() => onEnterDemo('student')}
-              className="px-3 text-xs font-semibold text-foreground"
-            >
-              Student
-            </LiquidButton>
-            <LiquidButton
-              variant="outline"
-              size="sm"
-              onClick={() => onEnterDemo('developer')}
-              className="px-3 text-xs font-semibold text-foreground"
-            >
-              Dev
-            </LiquidButton>
-            <LiquidButton
-              variant="outline"
               size="icon"
               onClick={onToggleTheme}
               aria-label="Toggle theme"
