@@ -18,6 +18,31 @@ Maskan brings together everything a hostel community needs: smooth student onboa
 > **Want to explore before setting up any keys?**
 > Launch the app locally and open the built-in Interactive Demo directly from the landing page. You can switch between Owner, Student, and Developer perspectives with pre-loaded sample data.
 
+## Screenshots
+
+### Web
+
+![Maskan landing page](docs/screenshots/landing.png)
+*The landing page. Log In and Sign Up are in the top bar.*
+
+![Login and signup page with demo logins](docs/screenshots/login-signup.png)
+*Login and signup, with a role picker for Student, Hostel Admin and Developer. The demo logins on the right fill the form in one click.*
+
+![Student portal](docs/screenshots/student-portal.png)
+*Student portal: assigned bed, balance due, mess plan, roommates, safety check-in and hostel notices.*
+
+![Hostel admin portal](docs/screenshots/admin-portal.png)
+*Hostel admin overview: bed counts, pending applicants, receivables, deposit liability and the 3D hostel model with room alerts.*
+
+![Developer portal](docs/screenshots/developer-portal.png)
+*Developer portal: tenant lifecycle, job diagnostics and the audit log. Student CNICs and private notes stay hidden here.*
+
+### Mobile
+
+| Landing | Student home | Admin 3D model | AI analytics | Developer |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/mobile-landing.png" width="160" alt="Mobile landing page"> | <img src="docs/screenshots/mobile-student.png" width="160" alt="Mobile student home"> | <img src="docs/screenshots/mobile-admin-3d.png" width="160" alt="Mobile admin overview with 3D model"> | <img src="docs/screenshots/mobile-analytics.png" width="160" alt="Mobile AI analytics"> | <img src="docs/screenshots/mobile-developer.png" width="160" alt="Mobile developer portal"> |
+
 ## Quick Start
 
 Get Maskan running on your machine in just a couple of minutes.
