@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BedDouble,
   Bell,
@@ -31,6 +31,8 @@ interface StudentConsoleProps {
   onTabChange?: (tab: StudentTab) => void;
   hideInternalTabs?: boolean;
   showResidentSwitcher?: boolean;
+  lockedStudentUid?: string | null;
+  onStudentRegistered?: (studentUid: string) => void;
   onOpenSafepay?: (target: SafepayGatewayTarget) => void;
   actions: {
     registerStudent: (payload: {
@@ -100,6 +102,8 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({
   onTabChange,
   hideInternalTabs = false,
   showResidentSwitcher = true,
+  lockedStudentUid,
+  onStudentRegistered,
   onOpenSafepay,
   actions,
 }) => {
@@ -114,8 +118,14 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({
     onTabChange?.(next);
   };
 
-  const [activeUid, setActiveUid] = useState<string>(hostelStudents[0]?.uid ?? '');
-  const activeStudent = hostelStudents.find((s) => s.uid === activeUid) ?? hostelStudents[0];
+  const lockedToAccount = lockedStudentUid !== undefined;
+  const [activeUid, setActiveUid] = useState<string>(lockedStudentUid ?? hostelStudents[0]?.uid ?? '');
+  useEffect(() => {
+    if (lockedToAccount) setActiveUid(lockedStudentUid ?? '');
+  }, [lockedToAccount, lockedStudentUid]);
+  const activeStudent = lockedToAccount
+    ? hostelStudents.find((s) => s.uid === activeUid)
+    : hostelStudents.find((s) => s.uid === activeUid) ?? hostelStudents[0];
 
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
@@ -168,7 +178,10 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({
     });
     onNotify(res);
     if (res.ok) {
-      if (res.studentUid) setActiveUid(res.studentUid);
+      if (res.studentUid) {
+        setActiveUid(res.studentUid);
+        onStudentRegistered?.(res.studentUid);
+      }
       setRegName('');
       setRegEmail('');
       setRegCnic('');
@@ -187,7 +200,9 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({
             Student Registration · {hostel.name} ({hostel.city})
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            No students are enrolled in this hostel yet. Complete the application below to register as the first resident.
+            {lockedToAccount
+              ? 'Welcome to Maskan. Complete your hostel application below to set up your resident profile.'
+              : 'No students are enrolled in this hostel yet. Complete the application below to register as the first resident.'}
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <input

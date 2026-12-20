@@ -25,6 +25,7 @@ interface LandingViewProps {
   isDark: boolean;
   onToggleTheme: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onSignIn: () => void;
+  onSignUp: () => void;
   onEnterDemo: (role?: 'owner' | 'student' | 'developer') => void;
   onViewDocs: () => void;
   authMessage?: { ok: boolean; message: string } | null;
@@ -89,7 +90,7 @@ const FAQS = [
   },
   {
     q: 'Can we test Admin, Student, and Dev roles before going live?',
-    a: 'Yes. Launch the interactive sandbox directly as Admin, Student, or Dev without signing in, or sign in with Google to provision your live Firestore hostel workspace.',
+    a: 'Yes. Log in as a Student, Hostel Admin or Developer with the demo accounts shown on the login page (student@maskan.demo / student123, admin@maskan.demo / admin123, dev@maskan.demo / dev123), or sign up with your own details. Each role opens its own dashboard.',
   },
 ];
 
@@ -127,6 +128,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
   isDark,
   onToggleTheme,
   onSignIn,
+  onSignUp,
   onEnterDemo,
   onViewDocs,
   authMessage,
@@ -209,11 +211,19 @@ export const LandingView: React.FC<LandingViewProps> = ({
               {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
             </LiquidButton>
             <LiquidButton
+              variant="outline"
               size="sm"
               onClick={onSignIn}
               className="px-4 text-xs font-semibold text-foreground lg:text-sm"
             >
-              Sign In <ChevronRight className="size-4" />
+              Log In
+            </LiquidButton>
+            <LiquidButton
+              size="sm"
+              onClick={onSignUp}
+              className="px-4 text-xs font-semibold text-foreground lg:text-sm"
+            >
+              Sign Up <ChevronRight className="size-4" />
             </LiquidButton>
           </div>
 
@@ -252,15 +262,23 @@ export const LandingView: React.FC<LandingViewProps> = ({
               </a>
             </div>
             <div className="flex flex-col gap-2 pt-2 border-t border-border">
-              <LiquidButton size="default" onClick={onSignIn} className="w-full font-semibold text-foreground">
-                Sign in with Google
-              </LiquidButton>
+              <div className="grid grid-cols-2 gap-2">
+                <LiquidButton variant="outline" size="default" onClick={onSignIn} className="w-full font-semibold text-foreground">
+                  Log In
+                </LiquidButton>
+                <LiquidButton size="default" onClick={onSignUp} className="w-full font-semibold text-foreground">
+                  Sign Up
+                </LiquidButton>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <LiquidButton variant="outline" size="sm" onClick={() => onEnterDemo('owner')} className="w-full text-xs text-foreground">
                   Continue as Admin
                 </LiquidButton>
                 <LiquidButton variant="outline" size="sm" onClick={() => onEnterDemo('student')} className="w-full text-xs text-foreground">
                   Continue as Student
+                </LiquidButton>
+                <LiquidButton variant="outline" size="sm" onClick={() => onEnterDemo('developer')} className="col-span-2 w-full text-xs text-foreground">
+                  Continue as Developer
                 </LiquidButton>
               </div>
             </div>
@@ -320,10 +338,10 @@ export const LandingView: React.FC<LandingViewProps> = ({
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
               <LiquidButton
                 size="xl"
-                onClick={onSignIn}
+                onClick={onSignUp}
                 className="min-w-[210px] rounded-full font-semibold text-foreground"
               >
-                Sign in with Google <ArrowRight className="size-4" />
+                Get Started <ArrowRight className="size-4" />
               </LiquidButton>
               <LiquidButton
                 variant="outline"
@@ -439,6 +457,18 @@ export const LandingView: React.FC<LandingViewProps> = ({
                     <div className="text-sm font-bold text-foreground">Student Resident Portal</div>
                     <div className="text-xs text-muted-foreground">
                       Submit application, pay rent &amp; mess via Safepay, manage requests
+                    </div>
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+                <button
+                  onClick={() => onEnterDemo('developer')}
+                  className="flex w-full items-center justify-between rounded-xl border border-border bg-background/75 px-4 py-3 text-left transition hover:border-primary/50 hover:bg-accent/50"
+                >
+                  <div>
+                    <div className="text-sm font-bold text-foreground">Developer Dashboard</div>
+                    <div className="text-xs text-muted-foreground">
+                      Suspend tenants, retry jobs, manage support grants &amp; read system docs
                     </div>
                   </div>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -587,15 +617,15 @@ export const LandingView: React.FC<LandingViewProps> = ({
             Ready to Manage Your Hostel Properly?
           </h2>
           <p className="mx-auto max-w-[680px] text-base text-primary-foreground/80 md:text-xl">
-            Sign in with Google to launch your live hostel workspace, or try the interactive sandbox first.
+            Create a Student, Hostel Admin or Developer account, or log in with one of the demo accounts.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <LiquidButton
               size="xl"
-              onClick={onSignIn}
+              onClick={onSignUp}
               className="min-w-[210px] rounded-full font-semibold text-primary-foreground"
             >
-              Sign in with Google <ArrowRight className="size-4" />
+              Sign Up <ArrowRight className="size-4" />
             </LiquidButton>
             <LiquidButton
               variant="secondary"
@@ -626,13 +656,13 @@ export const LandingView: React.FC<LandingViewProps> = ({
           </div>
           <div className="flex items-center gap-5">
             <button onClick={() => onEnterDemo('owner')} className="hover:text-foreground">
-              Admin Sandbox
+              Admin Login
             </button>
             <button onClick={() => onEnterDemo('student')} className="hover:text-foreground">
-              Student Sandbox
+              Student Login
             </button>
             <button onClick={() => onEnterDemo('developer')} className="hover:text-foreground">
-              Dev View
+              Developer Login
             </button>
             <button onClick={onViewDocs} className="hover:text-foreground">
               Architecture &amp; Specs

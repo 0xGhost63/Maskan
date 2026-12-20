@@ -9,7 +9,6 @@ import {
   Building2,
   ClipboardList,
   CreditCard,
-  GraduationCap,
   Home,
   LayoutDashboard,
   LogOut,
@@ -38,6 +37,7 @@ import { DeveloperConsole } from './components/DeveloperConsole';
 import { DocsViewer } from './components/DocsViewer';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingView, MaskanMark } from './components/LandingView';
+import { PortalAuth, PortalAuthMode } from './components/PortalAuth';
 import { OwnerConsole, OwnerTab } from './components/OwnerConsole';
 import { Phase1FirebaseConsole } from './components/Phase1FirebaseConsole';
 import { Phase2IdentityConsole } from './components/Phase2IdentityConsole';
@@ -58,6 +58,14 @@ import {
   saveSafepayGatewayTarget,
 } from './utils/safepayClient';
 import { CommandResult, useMaskanStore } from './hooks/useMaskanStore';
+import {
+  DemoAccount,
+  loadDemoSession,
+  PORTAL_ROLE_LABELS,
+  PortalRole,
+  saveDemoSession,
+  updateDemoAccount,
+} from './utils/demoAuth';
 import { usePhase1Firebase } from './hooks/usePhase1Firebase';
 import { usePhase3Housing } from './hooks/usePhase3Housing';
 import { usePhase4Billing } from './hooks/usePhase4Billing';
@@ -172,14 +180,18 @@ export function App() {
   });
 
   const [section, setSection] = useState<AppSection>('overview');
-  const [demoMode, setDemoMode] = useState(false);
-  const [demoTab, setDemoTab] = useState<DemoTab>('owner');
+  const [demoSession, setDemoSession] = useState<DemoAccount | null>(() => loadDemoSession());
+  const [authScreen, setAuthScreen] = useState<{ mode: PortalAuthMode; role: PortalRole } | null>(null);
+  const [demoMode, setDemoMode] = useState(() => demoSession !== null);
+  const [demoTab, setDemoTab] = useState<DemoTab>(() => demoSession?.role ?? 'owner');
   const [demoOwnerTab, setDemoOwnerTab] = useState<OwnerTab>('overview');
   const [demoStudentTab, setDemoStudentTab] = useState<StudentTab>('home');
   const [devToolsOpen, setDevToolsOpen] = useState(false);
   const [devSimulation, setDevSimulation] = useState(true);
   const [viewingPublicDocs, setViewingPublicDocs] = useState(false);
-  const [selectedDemoHostelId, setSelectedDemoHostelId] = useState<string>(store.state.hostels[0].id);
+  const [selectedDemoHostelId, setSelectedDemoHostelId] = useState<string>(
+    () => demoSession?.hostelId ?? store.state.hostels[0].id,
+  );
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [demoMobileNavOpen, setDemoMobileNavOpen] = useState(false);
   const [toast, setToast] = useState<CommandResult | null>(null);
@@ -227,6 +239,44 @@ export function App() {
 
   const notify = (res: CommandResult) => {
     setToast(res);
+  };
+
+  const openAuth = (mode: PortalAuthMode, role: PortalRole = 'student') => {
+    setViewingPublicDocs(false);
+    setAuthScreen({ mode, role });
+  };
+
+  const startDemoSession = (account: DemoAccount) => {
+    saveDemoSession(account);
+    setDemoSession(account);
+    setAuthScreen(null);
+    setDemoTab(account.role);
+    setDemoOwnerTab('overview');
+    setDemoStudentTab('home');
+    setDevToolsOpen(false);
+    if (account.hostelId && store.state.hostels.some((h) => h.id === account.hostelId)) {
+      setSelectedDemoHostelId(account.hostelId);
+    }
+    setDemoMode(true);
+    notify({ ok: true, message: `Signed in to the ${PORTAL_ROLE_LABELS[account.role]} portal as ${account.displayName}.` });
+  };
+
+  const updateDemoSession = (patch: Partial<DemoAccount>) => {
+    setDemoSession((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...patch };
+      saveDemoSession(next);
+      updateDemoAccount(prev.email, patch);
+      return next;
+    });
+  };
+
+  const signOutDemo = () => {
+    saveDemoSession(null);
+    setDemoSession(null);
+    setDemoMode(false);
+    setDemoMobileNavOpen(false);
+    setToast(null);
   };
 
   useEffect(() => {
@@ -339,7 +389,10 @@ export function App() {
     try {
       const cred = await signInWithGoogle();
       if (cred?.user) {
+        saveDemoSession(null);
+        setDemoSession(null);
         setDemoMode(false);
+        setAuthScreen(null);
         setViewingPublicDocs(false);
         notify({ ok: true, message: 'Signed in with Google.' });
       }
@@ -351,8 +404,9 @@ export function App() {
     }
   };
 
-  const demoHostel =
-    store.state.hostels.find((h) => h.id === selectedDemoHostelId) ?? store.state.hostels[0];
+  const demoHostelId =
+    demoSession?.role === 'student' && demoSession.hostelId ? demoSession.hostelId : selectedDemoHostelId;
+  const demoHostel = store.state.hostels.find((h) => h.id === demoHostelId) ?? store.state.hostels[0];
 
   const isAnyLiveLoading =
     fb.loading ||
@@ -524,6 +578,25 @@ export function App() {
     );
   }
 
+  // Role-based Login / Sign Up screen (Student, Hostel Admin, Developer)
+  if (!fb.user && !demoMode && authScreen) {
+    return (
+      <ErrorBoundary>
+        <PortalAuth
+          key={`${authScreen.mode}-${authScreen.role}`}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
+          initialMode={authScreen.mode}
+          initialRole={authScreen.role}
+          hostels={store.state.hostels}
+          onBack={() => setAuthScreen(null)}
+          onAuthenticated={startDemoSession}
+          onGoogleSignIn={() => void handleSignIn()}
+        />
+      </ErrorBoundary>
+    );
+  }
+
   // Initial Auth Loading State with Motion Orbit spinner
   if (!fb.authReady && !demoMode && !viewingPublicDocs) {
     return (
@@ -544,8 +617,8 @@ export function App() {
               <h2 className="text-lg font-bold tracking-tight">Preparing Maskan Workspace</h2>
               <p className="text-xs text-muted-foreground">Checking authentication &amp; hostel session…</p>
             </div>
-            <LiquidButton size="default" onClick={() => setDemoMode(true)} className="mt-2 rounded-full">
-              Open Interactive Demo
+            <LiquidButton size="default" onClick={() => openAuth('login')} className="mt-2 rounded-full">
+              Log in to Demo Portal
             </LiquidButton>
           </div>
         </div>
@@ -553,8 +626,11 @@ export function App() {
     );
   }
 
-  // Sandbox & Dev Workspace Shell (Admin, Student, and Dev/Ops views)
-  if (demoMode) {
+  // Role-separated Demo Portals (Hostel Admin, Student, and Developer)
+  if (demoMode && demoSession) {
+    const portalRole = demoSession.role;
+    const activePortalTab: DemoTab =
+      portalRole === 'developer' ? (demoTab === 'docs' ? 'docs' : 'developer') : portalRole;
     const ownerNavItems: { id: OwnerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
       { id: 'overview', label: 'Overview', icon: Building2 },
       { id: 'register', label: 'Register Hostel', icon: PlusCircle },
@@ -576,11 +652,11 @@ export function App() {
     ];
 
     const demoHeaderTitle =
-      demoTab === 'owner'
+      activePortalTab === 'owner'
         ? ownerNavItems.find((i) => i.id === demoOwnerTab)?.label ?? 'Admin'
-        : demoTab === 'student'
+        : activePortalTab === 'student'
           ? studentNavItems.find((i) => i.id === demoStudentTab)?.label ?? 'Student'
-          : demoTab === 'developer'
+          : activePortalTab === 'developer'
             ? 'Platform Ops'
             : 'Docs';
 
@@ -590,7 +666,9 @@ export function App() {
           <div className="flex items-center justify-between px-1">
             <button
               onClick={() => {
-                setDemoMode(false);
+                if (portalRole === 'owner') setDemoOwnerTab('overview');
+                else if (portalRole === 'student') setDemoStudentTab('home');
+                else setDemoTab('developer');
                 setDemoMobileNavOpen(false);
               }}
               className="flex items-center gap-2.5 font-bold tracking-tight text-sidebar-foreground"
@@ -599,42 +677,22 @@ export function App() {
               <span className="text-base">Maskan</span>
             </button>
             <span className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {demoTab === 'student' ? 'Student' : demoTab === 'developer' ? 'Dev Ops' : 'Admin'}
+              {portalRole === 'student' ? 'Student' : portalRole === 'developer' ? 'Dev Ops' : 'Admin'}
             </span>
           </div>
 
-          {/* 3-Way Role Switcher: Admin, Student, and Dev */}
-          <div className="grid grid-cols-3 gap-1 rounded-lg border border-sidebar-border bg-background/60 p-1">
-            {[
-              { id: 'owner' as const, label: 'Admin', icon: Building2 },
-              { id: 'student' as const, label: 'Student', icon: GraduationCap },
-              { id: 'developer' as const, label: 'Dev', icon: Terminal },
-            ].map((role) => {
-              const Icon = role.icon;
-              const active = demoTab === role.id;
-              return (
-                <button
-                  key={role.id}
-                  onClick={() => {
-                    setDemoTab(role.id);
-                    setDemoMobileNavOpen(false);
-                  }}
-                  className={`flex flex-col items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-medium transition-colors ${
-                    active
-                      ? 'bg-primary text-primary-foreground shadow-xs'
-                      : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground'
-                  }`}
-                >
-                  <Icon className="size-3.5" />
-                  <span>{role.label}</span>
-                </button>
-              );
-            })}
+          {/* Signed-in Portal Account */}
+          <div className="rounded-lg border border-sidebar-border bg-background/60 px-3 py-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {PORTAL_ROLE_LABELS[portalRole]} Portal
+            </div>
+            <div className="mt-0.5 truncate text-xs font-semibold text-sidebar-foreground">{demoSession.displayName}</div>
+            <div className="truncate text-[11px] text-muted-foreground">{demoSession.email}</div>
           </div>
 
           {/* Contextual Navigation */}
           <nav className="space-y-1">
-            {demoTab === 'owner' &&
+            {activePortalTab === 'owner' &&
               ownerNavItems.map((item) => {
                 const Icon = item.icon;
                 const active = demoOwnerTab === item.id;
@@ -657,7 +715,7 @@ export function App() {
                 );
               })}
 
-            {demoTab === 'student' &&
+            {activePortalTab === 'student' &&
               studentNavItems.map((item) => {
                 const Icon = item.icon;
                 const active = demoStudentTab === item.id;
@@ -680,29 +738,37 @@ export function App() {
                 );
               })}
 
-            {demoTab === 'developer' && (
-              <div className="space-y-2">
-                <div className="rounded-lg border border-sidebar-border bg-background/60 p-3 text-xs text-muted-foreground">
-                  Platform Operations &amp; Dev Sandbox: test tenant suspension, job retries, support grants, and
-                  architecture specs.
-                </div>
-                <button
-                  onClick={() => {
-                    setDemoTab('docs');
-                    setDemoMobileNavOpen(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg border border-sidebar-border px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
-                >
-                  <BookOpen className="size-4 shrink-0" />
-                  <span>Open System Docs</span>
-                </button>
-              </div>
-            )}
+            {portalRole === 'developer' &&
+              [
+                { id: 'developer' as const, label: 'Platform Ops', icon: Terminal },
+                { id: 'docs' as const, label: 'System Docs', icon: BookOpen },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = activePortalTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setDemoTab(item.id);
+                      setDemoMobileNavOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                      active
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                    }`}
+                  >
+                    <Icon className="size-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
           </nav>
         </div>
 
         <div className="space-y-2 border-t border-sidebar-border pt-4">
           {/* Collapsible Dev & Testing Controls */}
+          {portalRole !== 'student' && (
           <button
             onClick={() => setDevToolsOpen((v) => !v)}
             className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
@@ -717,9 +783,11 @@ export function App() {
             </span>
             <span className="text-[10px] uppercase">{devToolsOpen ? 'Hide' : 'Open'}</span>
           </button>
+          )}
 
-          {devToolsOpen && (
+          {devToolsOpen && portalRole !== 'student' && (
             <div className="space-y-2.5 rounded-xl border border-sidebar-border bg-background/75 p-3 text-xs">
+              {portalRole === 'owner' && (
               <div className="space-y-1">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Hostel Dataset
@@ -737,7 +805,9 @@ export function App() {
                   ))}
                 </select>
               </div>
+              )}
 
+              {portalRole === 'owner' && (
               <label className="flex cursor-pointer items-center justify-between gap-2 text-[11px] text-foreground">
                 <span>3D Query Simulation</span>
                 <input
@@ -747,35 +817,7 @@ export function App() {
                   className="size-3.5 rounded accent-primary"
                 />
               </label>
-
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  onClick={() => {
-                    setDemoTab('developer');
-                    setDemoMobileNavOpen(false);
-                  }}
-                  className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium ${
-                    demoTab === 'developer'
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-sidebar-border text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Platform Ops
-                </button>
-                <button
-                  onClick={() => {
-                    setDemoTab('docs');
-                    setDemoMobileNavOpen(false);
-                  }}
-                  className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium ${
-                    demoTab === 'docs'
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-sidebar-border text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Docs
-                </button>
-              </div>
+              )}
 
               <button
                 onClick={() => {
@@ -810,10 +852,10 @@ export function App() {
           <LiquidButton
             variant="ghost"
             size="sm"
-            onClick={() => setDemoMode(false)}
+            onClick={signOutDemo}
             className="w-full justify-start text-xs text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="size-3.5" /> Back to Landing
+            <LogOut className="size-3.5" /> Sign out
           </LiquidButton>
         </div>
       </div>
@@ -856,9 +898,9 @@ export function App() {
                 <div>
                   <h1 className="text-sm font-bold tracking-tight md:text-base">{demoHeaderTitle}</h1>
                   <p className="text-[11px] text-muted-foreground">
-                    {demoTab === 'developer' || demoTab === 'docs'
+                    {activePortalTab === 'developer' || activePortalTab === 'docs'
                       ? 'Interactive Sandbox · Multi-Tenant Platform'
-                      : `${demoHostel.name} (${demoHostel.city}) · ${demoTab === 'owner' ? 'Owner View' : 'Student View'}`}
+                      : `${demoHostel.name} (${demoHostel.city}) · ${activePortalTab === 'owner' ? 'Owner View' : 'Student View'}`}
                   </p>
                 </div>
               </div>
@@ -918,7 +960,7 @@ export function App() {
                 </div>
               )}
 
-              {demoTab === 'owner' && (
+              {activePortalTab === 'owner' && (
                 <OwnerConsole
                   hostel={demoHostel}
                   state={store.state}
@@ -928,7 +970,10 @@ export function App() {
                   hideInternalTabs
                   isDark={isDark}
                   allowSimulation={devSimulation}
-                  onHostelRegistered={(hid) => setSelectedDemoHostelId(hid)}
+                  onHostelRegistered={(hid) => {
+                    setSelectedDemoHostelId(hid);
+                    updateDemoSession({ hostelId: hid });
+                  }}
                   onOpenSafepay={openSafepayGateway}
                   actions={{
                     registerHostel: store.registerHostel,
@@ -951,7 +996,7 @@ export function App() {
                 />
               )}
 
-              {demoTab === 'student' && (
+              {activePortalTab === 'student' && (
                 <StudentConsole
                   hostel={demoHostel}
                   state={store.state}
@@ -959,7 +1004,9 @@ export function App() {
                   activeTab={demoStudentTab}
                   onTabChange={setDemoStudentTab}
                   hideInternalTabs
-                  showResidentSwitcher={devToolsOpen}
+                  showResidentSwitcher={false}
+                  lockedStudentUid={demoSession.studentUid ?? null}
+                  onStudentRegistered={(uid) => updateDemoSession({ studentUid: uid })}
                   onOpenSafepay={openSafepayGateway}
                   actions={{
                     registerStudent: store.registerStudent,
@@ -974,7 +1021,7 @@ export function App() {
                 />
               )}
 
-              {demoTab === 'developer' && (
+              {activePortalTab === 'developer' && (
                 <DeveloperConsole
                   state={store.state}
                   onNotify={notify}
@@ -986,7 +1033,7 @@ export function App() {
                 />
               )}
 
-              {demoTab === 'docs' && <DocsViewer />}
+              {activePortalTab === 'docs' && <DocsViewer />}
             </main>
           </div>
         </div>
@@ -1001,11 +1048,9 @@ export function App() {
         <LandingView
           isDark={isDark}
           onToggleTheme={toggleTheme}
-          onSignIn={() => void handleSignIn()}
-          onEnterDemo={(role) => {
-            setDemoTab(role ?? 'owner');
-            setDemoMode(true);
-          }}
+          onSignIn={() => openAuth('login')}
+          onSignUp={() => openAuth('signup')}
+          onEnterDemo={(role) => openAuth('login', role ?? 'student')}
           onViewDocs={() => setViewingPublicDocs(true)}
           authMessage={toast}
           onDismissAuthMessage={() => setToast(null)}
