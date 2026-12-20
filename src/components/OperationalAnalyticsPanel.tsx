@@ -119,11 +119,7 @@ export const OperationalAnalyticsPanel: React.FC<OperationalAnalyticsPanelProps>
             <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${healthStyle}`}>
               {report.healthLabel} · {report.healthScore}/100
             </span>
-          </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Aggregates electricity, water, gas, payroll and maintenance costs for {hostel.name}, flags unusual billing
-            spikes, forecasts next month&apos;s spend and suggests ways to protect cash flow.
-          </p>
+          </div>
           <div className="flex flex-wrap gap-2 pt-1 text-[11px] text-muted-foreground">
             <span>Sources: {history ? 'bill register + live ledger' : 'live ledger only'}</span>
             <span>·</span>
@@ -500,11 +496,7 @@ export const OperationalAnalyticsPanel: React.FC<OperationalAnalyticsPanelProps>
           <LiquidButton size="sm" onClick={submitBill} className="text-foreground">
             Post to Ledger
           </LiquidButton>
-        </div>
-        <p className="text-[11px] text-muted-foreground">
-          Bills post as balanced operating expenses in the Ledger and the analysis above updates straight away. Payroll
-          comes from the staff payroll run.
-        </p>
+        </div>
       </div>
     </div>
   );

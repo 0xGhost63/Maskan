@@ -28,11 +28,10 @@ interface PortalAuthProps {
 const ROLE_OPTIONS: {
   id: PortalRole;
   icon: React.ComponentType<{ className?: string }>;
-  blurb: string;
 }[] = [
-  { id: 'student', icon: GraduationCap, blurb: 'Rent, mess, requests and your room' },
-  { id: 'owner', icon: Building2, blurb: 'Residents, rooms, billing and ledger' },
-  { id: 'developer', icon: Terminal, blurb: 'Tenants, jobs, support grants and docs' },
+  { id: 'student', icon: GraduationCap },
+  { id: 'owner', icon: Building2 },
+  { id: 'developer', icon: Terminal },
 ];
 
 const inputClass =
@@ -133,10 +132,7 @@ export const PortalAuth: React.FC<PortalAuthProps> = ({
             <div>
               <h1 className="text-2xl font-bold tracking-tight">
                 {mode === 'login' ? 'Log in' : 'Create an account'}
-              </h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Choose your portal. Each role opens its own dashboard.
-              </p>
+              </h1>
             </div>
             <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-background/60 p-1 text-xs font-semibold">
               {(['login', 'signup'] as const).map((m) => (
@@ -173,7 +169,6 @@ export const PortalAuth: React.FC<PortalAuthProps> = ({
                 >
                   <Icon className="size-5" />
                   <span className="text-sm font-bold">{PORTAL_ROLE_LABELS[opt.id]}</span>
-                  <span className="text-xs text-muted-foreground">{opt.blurb}</span>
                 </button>
               );
             })}
@@ -262,10 +257,7 @@ export const PortalAuth: React.FC<PortalAuthProps> = ({
           <div className="rounded-2xl border border-border bg-card/85 p-5 backdrop-blur-md">
             <div className="flex items-center gap-2 text-sm font-bold">
               <KeyRound className="size-4" /> Demo logins
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              This is a demo site. Use any account below, or sign up with your own details.
-            </p>
+            </div>
             <div className="mt-4 space-y-2.5">
               {DEMO_ACCOUNTS.map((acc) => (
                 <div

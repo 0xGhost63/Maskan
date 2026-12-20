@@ -499,10 +499,7 @@ export const StudentConsole: React.FC<StudentConsoleProps> = ({
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
                 <h4 className="text-sm font-bold tracking-tight text-foreground">Voluntary Safety Check-In</h4>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Optional check-in only. Maskan never tracks continuous student GPS location.
-              </p>
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/45 p-3 text-xs">
                 <span className="text-foreground">
                   Status: <strong className="uppercase">{myCheckIn?.status ?? 'not opted in'}</strong>

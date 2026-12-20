@@ -277,11 +277,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                 <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-emerald-700 dark:text-emerald-300">
                   {hostel.category ? `${hostel.category} hostel` : 'Active Residence'} · {hostel.city}
                 </span>
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Live command center for CNIC-verified student admissions, atomic bed inventory, Safepay PKR rent &amp;
-                mess billing, and separated refundable security deposits.
-              </p>
+              </div>
               <div className="flex flex-wrap gap-2 pt-1 text-[11px] text-muted-foreground">
                 <span>Daily Mess: {formatPkrFromMinor(hostel.dailyMessRateMinor)}</span>
                 <span>·</span>
@@ -345,10 +341,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
               <div>
                 <h3 className="text-base font-bold tracking-tight text-foreground">
                   Interactive 3D Hostel Model &amp; Room Alerts
-                </h3>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Click any room block to view open queries, toggle floors, customize building dimensions, or resolve tickets.
-                </p>
+                </h3>
               </div>
             </div>
             <Hostel3DModel
@@ -385,11 +378,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
                 <div>
                   <h3 className="text-base font-bold tracking-tight text-foreground">
                     Hostel Blueprint &amp; Room Alert Indicators
-                  </h3>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Rooms with active student complaints, suggestions, or requests show a pulsing alert badge. Click a
-                    room to inspect details.
-                  </p>
+                  </h3>
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -519,11 +508,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
           <div className="mb-4">
             <h3 className="text-base font-bold tracking-tight text-foreground">
               Student Registrations &amp; Human ID Review
-            </h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              CNIC format (13 digits) is validated before submission. Sensitive guardian/CNIC fields stay isolated in
-              private review scope.
-            </p>
+            </h3>
           </div>
           <div className="space-y-3">
             {students.map((s) => (
@@ -741,10 +726,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
             <div>
               <h3 className="text-sm font-bold tracking-tight text-foreground">
                 Monthly Invoice Batch (Idempotent Key)
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                Uses deterministic <code>rent_uid_period</code> key so re-running never double-bills.
-              </p>
+              </h3>
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -765,11 +747,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
 
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="space-y-3 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
-              <h3 className="text-base font-bold tracking-tight text-foreground">Payment Verification Queue</h3>
-              <p className="text-xs text-muted-foreground">
-                Student proof upload is evidence only; verifying posts balanced ledger entries and generates a serial
-                receipt.
-              </p>
+              <h3 className="text-base font-bold tracking-tight text-foreground">Payment Verification Queue</h3>
               {payments.map((p) => (
                 <div key={p.id} className="space-y-1.5 rounded-lg border border-border bg-muted/35 p-3 text-xs">
                   <div className="flex items-center justify-between">
@@ -883,10 +861,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
             <div>
               <h3 className="text-base font-bold tracking-tight text-foreground">
                 Admin &amp; Hostel Registration Form
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                Provide administrator details, hostel address, capacity, room &amp; mess pricing in PKR, and facilities.
-              </p>
+              </h3>
             </div>
             <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-secondary-foreground">
               Creates Active Hostel &amp; Rooms
@@ -1141,11 +1116,7 @@ export const OwnerConsole: React.FC<OwnerConsoleProps> = ({
           <div className="space-y-4 rounded-xl border border-border bg-card/85 p-5 backdrop-blur-sm">
             <h3 className="text-base font-bold tracking-tight text-foreground">
               Collect Mess Payment (Safepay Checkout)
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Launch Safepay Checkout on behalf of a resident to pay for a daily meal or monthly mess plan, or manage
-              existing generated payments on the right.
-            </p>
+            </h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <select
                 value={messStudentUid || students[0]?.uid || ''}
