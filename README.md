@@ -6,12 +6,16 @@
 <br />
 
 [![Version](https://img.shields.io/badge/Version-2.0.0-10B981?style=for-the-badge)](https://github.com/0xGhost63/Maskan)
+[![Android APK](https://img.shields.io/github/v/release/0xGhost63/Maskan?label=Android_APK&style=for-the-badge&color=3DDC84&logo=android&logoColor=white)](https://github.com/0xGhost63/Maskan/releases/latest)
 [![License](https://img.shields.io/badge/License-MIT-0F172A?style=for-the-badge)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-Active-22C55E?style=for-the-badge)](https://github.com/0xGhost63/Maskan)
 [![Demo Ready](https://img.shields.io/badge/Interactive_Demo-Built_In-6366F1?style=for-the-badge)](https://github.com/0xGhost63/Maskan)
 
 ![React](https://img.shields.io/badge/React_18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript_5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin_2.2-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
+![Android](https://img.shields.io/badge/Android_8.0+-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite_6-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white)
@@ -42,6 +46,7 @@
 </p>
 
 [Highlights](#what-maskan-helps-you-do) ·
+[Android App](#android-app) ·
 [Quick Start](#quick-start) ·
 [Tips & Cautions](#tips--cautions) ·
 [Scripts](#available-scripts)
@@ -68,6 +73,52 @@ Maskan is designed to take the guesswork and spreadsheets out of running or livi
 > [!TIP]
 > **Want to explore before setting up any keys?**
 > Launch the app locally and open the built-in **Interactive Demo** directly from the landing page. You can switch between Owner, Student, and Developer perspectives with pre-loaded sample data.
+
+---
+
+## Android App
+
+Maskan also ships with a native **Kotlin + Jetpack Compose** Android application inside [`android/`](android/). It mirrors the web platform's role-based consoles, double-entry ledger, and Holt damped-trend analytics in a standalone mobile app.
+
+### Download the APK
+
+Grab the latest pre-built APK (with SHA-256 checksum) directly from [**GitHub Releases**](https://github.com/0xGhost63/Maskan/releases/latest).
+
+### Highlights
+
+- **Owner Console (9 tabs):** Overview KPIs and interactive isometric 3D floor model, Onboarding, Housing, Billing, Register, Mess verification, Requests & Announcements, Double-Entry Finance, and Analytics.
+- **Student Console (5 tabs):** Home, Profile & Vehicle, Payments (Safepay Sandbox Simulation & manual proof upload), Mess (daily orders, monthly plan, dining badge), and Requests.
+- **Developer Console:** Aggregate tenant metrics, suspend/resume with audit reason codes, job retries, dual-control support grants, and immutable audit log.
+- **Offline-first demo storage:** State persists locally on-device as JSON via `kotlinx.serialization.json`.
+- **Theme & typography:** Light/dark toggle with bundled Plus Jakarta Sans, Playfair Display, and JetBrains Mono fonts.
+
+### Demo Accounts
+
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **Student** | `student@maskan.demo` | `student123` |
+| **Hostel Admin (Owner)** | `admin@maskan.demo` | `admin123` |
+| **Developer** | `dev@maskan.demo` | `dev123` |
+
+### Build Android Locally
+
+Requires **JDK 17** and the **Android SDK** (`compileSdk 36`, `minSdk 26`).
+
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+Debug APK output: `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+### Automated APK Releases
+
+Every push to `main` touching `android/` (or any `v*` / `android-v*` tag, or manual run via the Actions tab) triggers [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml), which builds the release APK, generates a SHA-256 checksum, uploads the artifact, and publishes it to **GitHub Releases**.
+
+> [!NOTE]
+> For production signing in CI, add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` as repository secrets. If omitted, the workflow falls back to a default debug keystore so the published APK remains installable.
+
+See [`android/README.md`](android/README.md) for full Android architecture notes and known limitations.
 
 ---
 
