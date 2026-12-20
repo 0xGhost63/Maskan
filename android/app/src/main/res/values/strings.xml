@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Maskan</string>
+    <string name="tagline">Calm, organized hostel living in one place.</string>
+    <string name="action_log_in">Log In</string>
+    <string name="action_sign_up">Sign Up</string>
+    <string name="action_try_demo">Interactive Demo</string>
+    <string name="action_view_docs">Docs</string>
+    <string name="action_back_to_maskan">Back to Maskan</string>
+    <string name="action_toggle_theme">Toggle theme</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_reset_demo">Reset demo data</string>
+    <string name="safepay_sandbox_badge">SANDBOX SIMULATION</string>
+</resources>
