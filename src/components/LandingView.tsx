@@ -124,6 +124,17 @@ export const MaskanMark: React.FC<{ className?: string }> = ({ className = 'size
   </svg>
 );
 
+export const IntroBackdrop: React.FC<{ isDark: boolean }> = ({ isDark }) => (
+  <div className="pointer-events-none fixed inset-0 -z-10 opacity-45 dark:opacity-75">
+    <RibbonGlow
+      background={isDark ? '#0a0a0a' : '#f8fafc'}
+      color1={isDark ? '#0f0f14' : '#6366f1'}
+      color2={isDark ? '#1e1b4b' : '#312e81'}
+      speed={85}
+    />
+  </div>
+);
+
 export const LandingView: React.FC<LandingViewProps> = ({
   isDark,
   onToggleTheme,
@@ -138,7 +149,8 @@ export const LandingView: React.FC<LandingViewProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="relative isolate min-h-screen bg-background text-foreground">
+      <IntroBackdrop isDark={isDark} />
       {/* Sticky Glass Header */}
       <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/55 backdrop-blur-xl">
         <div className="mx-auto relative flex h-16 max-w-7xl items-center justify-between px-4 md:px-6">
@@ -263,15 +275,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
       </header>
 
       {/* Hero - design.md §6.2 */}
-      <section id="top" className="relative isolate w-full overflow-hidden bg-background pt-20 pb-24 md:pt-28 md:pb-32">
-        <div className="pointer-events-none absolute inset-0 -z-20 opacity-45 dark:opacity-75">
-          <RibbonGlow
-            background={isDark ? '#0a0a0a' : '#f8fafc'}
-            color1={isDark ? '#0f0f14' : '#6366f1'}
-            color2={isDark ? '#1e1b4b' : '#312e81'}
-            speed={85}
-          />
-        </div>
+      <section id="top" className="relative isolate w-full overflow-hidden pt-20 pb-24 md:pt-28 md:pb-32">
         <div className="bg-arch-grid absolute inset-0 -z-10 h-full w-full" />
 
         <div className="mx-auto max-w-5xl px-4 text-center md:px-6">
@@ -456,7 +460,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
       </section>
 
       {/* Asymmetric Features Split - design.md §6.4 */}
-      <section id="features" className="relative isolate w-full border-t border-border/60 py-20 md:py-28">
+      <section id="features" className="relative isolate w-full py-20 md:py-28">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <div className="grid gap-12 lg:grid-cols-[1fr_2fr]">
             <div className="flex flex-col justify-center space-y-4">
@@ -492,7 +496,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
       </section>
 
       {/* Why Hostels Leave Paper Behind */}
-      <section id="portals" className="relative isolate w-full bg-muted/40 py-20 md:py-28">
+      <section id="portals" className="relative isolate w-full py-20 md:py-28">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <div className="mb-12 max-w-2xl space-y-3">
             <h2 className="text-3xl font-bold tracking-tight md:text-5xl">
@@ -587,19 +591,19 @@ export const LandingView: React.FC<LandingViewProps> = ({
       </section>
 
       {/* High-Contrast Bottom CTA - design.md §6.8 */}
-      <section className="relative isolate w-full overflow-hidden bg-gradient-to-br from-primary to-primary/85 py-20 text-primary-foreground md:py-28">
+      <section className="relative isolate w-full overflow-hidden py-20 text-foreground md:py-28">
         <div className="mx-auto max-w-4xl px-4 text-center space-y-6 md:px-6">
           <h2 className="text-3xl font-bold tracking-tight md:text-4xl lg:text-5xl">
             Ready to Manage Your Hostel Properly?
           </h2>
-          <p className="mx-auto max-w-[680px] text-base text-primary-foreground/80 md:text-xl">
+          <p className="mx-auto max-w-[680px] text-base text-muted-foreground md:text-xl">
             Create a Student, Hostel Admin or Developer account, or log in with one of the demo accounts.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <LiquidButton
               size="xl"
               onClick={onSignUp}
-              className="min-w-[210px] rounded-full font-semibold text-primary-foreground"
+              className="min-w-[210px] rounded-full font-semibold text-foreground"
             >
               Sign Up <ArrowRight className="size-4" />
             </LiquidButton>
@@ -607,7 +611,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
               variant="secondary"
               size="xl"
               onClick={() => onEnterDemo('owner')}
-              className="px-6 text-sm font-semibold text-primary-foreground"
+              className="px-6 text-sm font-semibold text-foreground"
             >
               Continue as Admin
             </LiquidButton>
@@ -615,7 +619,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
               variant="secondary"
               size="xl"
               onClick={() => onEnterDemo('student')}
-              className="px-6 text-sm font-semibold text-primary-foreground"
+              className="px-6 text-sm font-semibold text-foreground"
             >
               Continue as Student
             </LiquidButton>
@@ -624,7 +628,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
       </section>
 
       {/* Footer - design.md §6.9 */}
-      <footer className="w-full border-t border-border bg-background/95 py-10">
+      <footer className="w-full border-t border-border/40 py-10">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 text-xs text-muted-foreground sm:flex-row sm:items-center md:px-6">
           <div className="flex items-center gap-2 font-semibold text-foreground">
             <MaskanMark className="size-4" />

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, Building2, GraduationCap, KeyRound, Moon, Sun, Terminal } from 'lucide-react';
 import { LiquidButton } from '@/components/ui/liquid-glass-button';
-import { MaskanMark } from './LandingView';
+import { IntroBackdrop, MaskanMark } from './LandingView';
 import type { Hostel } from '../types/maskan';
 import {
   DEMO_ACCOUNTS,
@@ -103,8 +103,9 @@ export const PortalAuth: React.FC<PortalAuthProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-lg">
+    <div className="relative isolate min-h-screen bg-background text-foreground">
+      <IntroBackdrop isDark={isDark} />
+      <header className="sticky top-0 z-40 border-b border-border/40 bg-background/55 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
           <button
             onClick={onBack}

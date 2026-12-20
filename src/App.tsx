@@ -36,7 +36,7 @@ import { AppSection, DashboardOverview } from './components/DashboardOverview';
 import { DeveloperConsole } from './components/DeveloperConsole';
 import { DocsViewer } from './components/DocsViewer';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { LandingView, MaskanMark } from './components/LandingView';
+import { IntroBackdrop, LandingView, MaskanMark } from './components/LandingView';
 import { PortalAuth, PortalAuthMode } from './components/PortalAuth';
 import { OwnerConsole, OwnerTab } from './components/OwnerConsole';
 import { Phase1FirebaseConsole } from './components/Phase1FirebaseConsole';
@@ -544,8 +544,9 @@ export function App() {
   if (!fb.user && !demoMode && viewingPublicDocs) {
     return (
       <ErrorBoundary>
-        <div className="min-h-screen bg-background text-foreground">
-          <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-lg">
+        <div className="relative isolate min-h-screen bg-background text-foreground">
+          <IntroBackdrop isDark={isDark} />
+          <header className="sticky top-0 z-40 border-b border-border/40 bg-background/55 backdrop-blur-xl">
             <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-6">
               <button
                 onClick={() => setViewingPublicDocs(false)}
